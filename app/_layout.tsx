@@ -32,6 +32,7 @@ export default function RootLayout() {
             <Stack.Screen name="jobs/[jobId]/interviewers" options={{ title: 'Interviewers' }} />
             <Stack.Screen name="jobs/[jobId]/candidates/new" options={{ title: 'Add candidate' }} />
             <Stack.Screen name="jobs/[jobId]/compare" options={{ title: 'Compare scores' }} />
+            <Stack.Screen name="jobs/[jobId]/report" options={{ title: 'Bias report' }} />
             <Stack.Screen name="jobs/[jobId]/evaluate/[candidateId]" options={{ title: 'Evaluate' }} />
           </Stack>
         </SessionProvider>
