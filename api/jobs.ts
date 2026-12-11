@@ -1,0 +1,62 @@
+import type { VercelRequest, VercelResponse } from '@vercel/node';
+import { randomUUID } from 'node:crypto';
+import { sql } from '../server/db';
+import { HttpError, parseBody, q, requireUuid, route } from '../server/http';
+import { toCriterion, toJob, toQuestion } from '../server/mappers';
+import { createJobSchema } from '../shared/schemas';
+
+export default route({
+  GET: async (req: VercelRequest, res: VercelResponse) => {
+    const id = q(req, 'id');
+    if (id === undefined) {
+      const rows = await sql`
+        select j.*,
+          (select count(*)::int from candidates c where c.job_id = j.id) as candidate_count,
+          (select count(*)::int from interviewers i where i.job_id = j.id) as interviewer_count
+        from jobs j
+        order by j.created_at desc`;
+      return res.status(200).json({
+        jobs: rows.map((r) => ({
+          ...toJob(r),
+          candidateCount: Number(r.candidate_count),
+          interviewerCount: Number(r.interviewer_count),
+        })),
+      });
+    }
+
+    requireUuid(id, 'id');
+    const [jobRows, criteriaRows, questionRows, interviewerRows] = await Promise.all([
+      sql`select * from jobs where id = ${id}`,
+      sql`select * from criteria where job_id = ${id} order by sort_order`,
+      sql`select * from questions where job_id = ${id} order by sort_order`,
+      sql`select id, name from interviewers where job_id = ${id} order by created_at`,
+    ]);
+    if (jobRows.length === 0) throw new HttpError(404, 'Job not found');
+    return res.status(200).json({
+      job: toJob(jobRows[0]),
+      criteria: criteriaRows.map(toCriterion),
+      questions: questionRows.map(toQuestion),
+      interviewers: interviewerRows.map((r) => ({ id: r.id, name: r.name })),
+    });
+  },
+
+  POST: async (req: VercelRequest, res: VercelResponse) => {
+    const body = parseBody(createJobSchema, req.body);
+    const jobId = randomUUID();
+    await sql.transaction([
+      sql`insert into jobs (id, title, description) values (${jobId}, ${body.title}, ${body.description})`,
+      ...body.criteria.map(
+        (c, i) => sql`
+          insert into criteria (id, job_id, name, description, weight, rubric, sort_order)
+          values (${randomUUID()}, ${jobId}, ${c.name}, ${c.description}, ${c.weight}, ${JSON.stringify(c.rubric)}::jsonb, ${i})`,
+      ),
+      ...body.questions.map(
+        (qn, i) => sql`
+          insert into questions (id, job_id, prompt, sort_order)
+          values (${randomUUID()}, ${jobId}, ${qn.prompt}, ${i})`,
+      ),
+    ]);
+    const [job] = await sql`select * from jobs where id = ${jobId}`;
+    return res.status(201).json({ job: toJob(job) });
+  },
+});
