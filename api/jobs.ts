@@ -1,9 +1,9 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { randomUUID } from 'node:crypto';
-import { sql } from '../server/db';
-import { HttpError, parseBody, q, requireUuid, route } from '../server/http';
-import { toCriterion, toJob, toQuestion } from '../server/mappers';
-import { createJobSchema } from '../shared/schemas';
+import { sql } from '../server/db.js';
+import { HttpError, parseBody, q, requireUuid, route } from '../server/http.js';
+import { toCriterion, toJob, toQuestion } from '../server/mappers.js';
+import { createJobSchema } from '../shared/schemas.js';
 
 export default route({
   GET: async (req: VercelRequest, res: VercelResponse) => {

@@ -1,10 +1,10 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { randomUUID } from 'node:crypto';
-import { sql } from '../server/db';
-import { HttpError, parseBody, q, requireUuid, route } from '../server/http';
-import { iso } from '../server/mappers';
-import { submitEvaluationSchema } from '../shared/schemas';
-import type { Evaluation } from '../shared/types';
+import { sql } from '../server/db.js';
+import { HttpError, parseBody, q, requireUuid, route } from '../server/http.js';
+import { iso } from '../server/mappers.js';
+import { submitEvaluationSchema } from '../shared/schemas.js';
+import type { Evaluation } from '../shared/types.js';
 
 export default route({
   GET: async (req: VercelRequest, res: VercelResponse) => {

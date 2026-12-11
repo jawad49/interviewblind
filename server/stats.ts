@@ -10,7 +10,7 @@ import type {
   Severity,
   Stage,
   UniversityTier,
-} from '../shared/types';
+} from '../shared/types.js';
 
 export interface StatsInput {
   stage: Stage;

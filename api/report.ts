@@ -1,8 +1,8 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
-import { sql } from '../server/db';
-import { HttpError, q, requireUuid, route } from '../server/http';
-import { buildReport, type StatsInput } from '../server/stats';
-import type { Phase, Stage, UniversityTier } from '../shared/types';
+import { sql } from '../server/db.js';
+import { HttpError, q, requireUuid, route } from '../server/http.js';
+import { buildReport, type StatsInput } from '../server/stats.js';
+import type { Phase, Stage, UniversityTier } from '../shared/types.js';
 
 export default route({
   GET: async (req: VercelRequest, res: VercelResponse) => {

@@ -1,9 +1,9 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { randomUUID } from 'node:crypto';
-import { sql } from '../server/db';
-import { parseBody, requireAdmin, route } from '../server/http';
-import { SEED_JUSTIFICATION, seedData } from '../server/seedData';
-import { seedSchema } from '../shared/schemas';
+import { sql } from '../server/db.js';
+import { parseBody, requireAdmin, route } from '../server/http.js';
+import { SEED_JUSTIFICATION, seedData } from '../server/seedData.js';
+import { seedSchema } from '../shared/schemas.js';
 
 export default route({
   POST: async (req: VercelRequest, res: VercelResponse) => {

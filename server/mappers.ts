@@ -1,4 +1,4 @@
-import type { BlindCandidate, Candidate, Criterion, Job, Question, Rubric, Stage } from '../shared/types';
+import type { BlindCandidate, Candidate, Criterion, Job, Question, Rubric, Stage } from '../shared/types.js';
 
 // Rows from the Neon driver are loosely typed.
 // eslint-disable-next-line @typescript-eslint/no-explicit-any

@@ -1,12 +1,12 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { randomUUID } from 'node:crypto';
-import { sql } from '../server/db';
-import { generateAnonCode, pickAvatarColor } from '../server/anon';
-import { HttpError, parseBody, q, requireUuid, route } from '../server/http';
-import { maskCandidate } from '../server/mappers';
-import { redact } from '../server/redact';
-import { createCandidateSchema } from '../shared/schemas';
-import type { Stage } from '../shared/types';
+import { sql } from '../server/db.js';
+import { generateAnonCode, pickAvatarColor } from '../server/anon.js';
+import { HttpError, parseBody, q, requireUuid, route } from '../server/http.js';
+import { maskCandidate } from '../server/mappers.js';
+import { redact } from '../server/redact.js';
+import { createCandidateSchema } from '../shared/schemas.js';
+import type { Stage } from '../shared/types.js';
 
 export default route({
   GET: async (req: VercelRequest, res: VercelResponse) => {
