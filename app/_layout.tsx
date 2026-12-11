@@ -1,0 +1,35 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { Stack } from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
+import { useState } from 'react';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { SessionProvider } from '../lib/session';
+import { colors } from '../lib/theme';
+
+export default function RootLayout() {
+  // created once per app instance
+  const [queryClient] = useState(
+    () => new QueryClient({ defaultOptions: { queries: { staleTime: 5000, retry: 1 } } }),
+  );
+  return (
+    <SafeAreaProvider>
+      <QueryClientProvider client={queryClient}>
+        <SessionProvider>
+          <StatusBar style="dark" />
+          <Stack
+            screenOptions={{
+              headerStyle: { backgroundColor: '#FFFFFF' },
+              headerTintColor: colors.primary,
+              headerTitleStyle: { color: colors.text, fontWeight: '700' },
+              contentStyle: { backgroundColor: colors.bg },
+            }}
+          >
+            <Stack.Screen name="index" options={{ title: 'InterviewBlind' }} />
+            <Stack.Screen name="settings" options={{ title: 'Settings' }} />
+            <Stack.Screen name="about" options={{ title: 'About' }} />
+          </Stack>
+        </SessionProvider>
+      </QueryClientProvider>
+    </SafeAreaProvider>
+  );
+}
