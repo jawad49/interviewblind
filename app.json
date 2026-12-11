@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "interviewblind",
+    "name": "InterviewBlind",
     "slug": "interviewblind",
     "version": "1.0.0",
     "orientation": "portrait",
@@ -20,7 +20,8 @@
       "predictiveBackGestureEnabled": false
     },
     "web": {
-      "output": "server",
+      "bundler": "metro",
+      "output": "single",
       "favicon": "./assets/images/favicon.png"
     },
     "plugins": [
@@ -35,7 +36,6 @@
       ]
     ],
     "experiments": {
-      "typedRoutes": true,
       "reactCompiler": true
     }
   }

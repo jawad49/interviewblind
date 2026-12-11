@@ -41,3 +41,9 @@ example
 # generated native folders
 /ios
 /android
+
+# project env + deploy
+.env
+.env.local
+.vercel
+.env*
