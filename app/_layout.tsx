@@ -30,6 +30,8 @@ export default function RootLayout() {
             <Stack.Screen name="jobs/new" options={{ title: 'Create job' }} />
             <Stack.Screen name="jobs/[jobId]/index" options={{ title: 'Job' }} />
             <Stack.Screen name="jobs/[jobId]/interviewers" options={{ title: 'Interviewers' }} />
+            <Stack.Screen name="jobs/[jobId]/candidates/new" options={{ title: 'Add candidate' }} />
+            <Stack.Screen name="jobs/[jobId]/evaluate/[candidateId]" options={{ title: 'Evaluate' }} />
           </Stack>
         </SessionProvider>
       </QueryClientProvider>
