@@ -113,6 +113,21 @@ ${variants}
 :root [data-glass][data-pane]::before,
 :root [data-glass][data-pane]::after { display: none; }
 
+/* Buttons: plain frosted fill and a hairline, no sheen, glare edge or inner highlight. */
+:root [data-glass="button"] {
+  border-color: var(--c-divider);
+  box-shadow: none;
+}
+:root [data-glass="button"]::before,
+:root [data-glass="button"]::after { display: none; }
+
+/* A small soft glow that follows the pointer (components/CursorGlow.tsx). */
+:root [data-cursorglow] {
+  background:
+    radial-gradient(140px circle at calc(var(--mx, -1000px) + 24px) calc(var(--my, -1000px) + 16px), var(--c-cursorGlowB), transparent 70%),
+    radial-gradient(120px circle at var(--mx, -1000px) var(--my, -1000px), var(--c-cursorGlowA), transparent 70%);
+}
+
 /* Dimmed, slightly blurred backdrop behind dialogs. */
 :root [data-dim] {
   background-color: var(--c-dim);
@@ -137,6 +152,7 @@ ${variants}
   }
   :root [data-glass]::before { display: none; }
   :root [data-dim] { background-color: rgba(0, 0, 0, 0.5); -webkit-backdrop-filter: none; backdrop-filter: none; }
+  :root [data-cursorglow] { display: none; }
 }
 `;
 

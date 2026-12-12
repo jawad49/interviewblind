@@ -1,6 +1,6 @@
 import { router, type Href } from 'expo-router';
 import type { ReactNode } from 'react';
-import { ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { Platform, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Appear } from '../lib/motion';
 import { useScrollReporter } from '../lib/scroll';
@@ -54,7 +54,8 @@ export function Screen({ title, subtitle, eyebrow, back, children }: Props) {
 }
 
 const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: colors.bg },
+  // Transparent on web, so the pointer glow behind the page shows (the app shell supplies the colour).
+  safe: { flex: 1, backgroundColor: Platform.OS === 'web' ? 'transparent' : colors.bg },
   scroll: { flexGrow: 1 },
   inner: {
     flexGrow: 1,

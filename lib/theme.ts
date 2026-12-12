@@ -72,6 +72,9 @@ const LIGHT = {
   glassEdge: 'rgba(0, 0, 0, 0.06)',
   glassHighlight: 'rgba(255, 255, 255, 0.5)',
   glassSolid: '#F9F9FB',
+  // the small glow that follows the pointer
+  cursorGlowA: 'rgba(0, 113, 227, 0.16)',
+  cursorGlowB: 'rgba(191, 90, 242, 0.10)',
   dim: 'rgba(0, 0, 0, 0.3)',
 } as const;
 
@@ -133,6 +136,8 @@ const DARK: Record<ColorName, string> = {
   glassBorder: 'rgba(255, 255, 255, 0.12)',
   glassEdge: 'rgba(255, 255, 255, 0.06)',
   glassHighlight: 'rgba(255, 255, 255, 0.15)',
+  cursorGlowA: 'rgba(41, 151, 255, 0.20)',
+  cursorGlowB: 'rgba(191, 90, 242, 0.14)',
   glassSolid: '#1D1D1F',
   dim: 'rgba(0, 0, 0, 0.45)',
 };

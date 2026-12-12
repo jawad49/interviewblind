@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { useState, type ReactNode } from 'react';
-import { ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { Platform, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { StagePill } from '../components/Badge';
 import { Button } from '../components/Button';
 import { Card } from '../components/Card';
@@ -194,7 +194,7 @@ export default function Home() {
   return (
     <ScrollView
       {...scroll}
-      style={{ backgroundColor: colors.bg }}
+      style={{ backgroundColor: Platform.OS === 'web' ? 'transparent' : colors.bg }}
       contentContainerStyle={[{ flexGrow: 1 }, narrow && { paddingBottom: layout.tabBar + layout.tabBarGap * 2 }]}
     >
       {/* Hero and How it works. */}
