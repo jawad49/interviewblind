@@ -1,11 +1,12 @@
 import { router } from 'expo-router';
 import { useState, type ReactNode } from 'react';
-import { ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { Platform, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { StagePill } from '../components/Badge';
 import { Button } from '../components/Button';
 import { Card } from '../components/Card';
 import { Footer } from '../components/Footer';
 import { Glow } from '../components/Glow';
+import { dataProps } from '../lib/glass';
 import { useScrollReporter } from '../lib/scroll';
 import { Group, Row } from '../components/List';
 import { ProgressBar } from '../components/ProgressBar';
@@ -49,9 +50,11 @@ function Section({
 }) {
   return (
     <View
+      {...(alt ? dataProps({ band: 'alt' }) : {})}
       style={[
         styles.section,
-        { backgroundColor: alt ? colors.surfaceAlt : colors.surface },
+        // Web: the alt band's colour comes from CSS, fading in and out so sections meet without a seam.
+        { backgroundColor: alt && Platform.OS === 'web' ? undefined : alt ? colors.surfaceAlt : colors.surface },
         narrow && styles.sectionNarrow,
         top && { paddingTop: (narrow ? spacing.xxxl + 16 : spacing.section) + layout.nav },
       ]}
@@ -230,18 +233,12 @@ export default function Home() {
                   <Row
                     key={job.id}
                     first={i === 0}
-                    chevron={!(editing && canEdit)}
-                    onPress={() => (editing && canEdit ? deleteJob(job.id, job.title) : router.push(`/jobs/${job.id}`))}
-                    accessibilityLabel={editing && canEdit ? `Delete job ${job.title}` : `Open job ${job.title}, ${job.stage}`}
-                    right={
-                      editing && canEdit ? (
-                        <View style={styles.removePill}>
-                          <Text style={styles.removeText}>Delete</Text>
-                        </View>
-                      ) : (
-                        <StagePill stage={job.stage} />
-                      )
-                    }
+                    chevron
+                    onPress={() => router.push(`/jobs/${job.id}`)}
+                    accessibilityLabel={`Open job ${job.title}, ${job.stage}`}
+                    right={<StagePill stage={job.stage} />}
+                    onDelete={editing && canEdit ? () => deleteJob(job.id, job.title) : undefined}
+                    deleteLabel={`Delete job ${job.title}`}
                   >
                     <Text style={styles.jobTitle} numberOfLines={1}>
                       {job.title}
@@ -297,8 +294,6 @@ const styles = StyleSheet.create({
   tileMore: { ...type.body, color: colors.accent, marginTop: 'auto', paddingTop: spacing.md },
   jobs: { width: '100%', maxWidth: 760, marginTop: spacing.lg },
   editRow: { alignItems: 'flex-end', marginBottom: spacing.sm },
-  removePill: { backgroundColor: colors.dangerSoft, borderRadius: radius.pill, paddingHorizontal: spacing.lg, paddingVertical: 6 },
-  removeText: { ...type.footnote, fontWeight: '600', color: colors.dangerText },
   jobGroup: { backgroundColor: colors.surfaceAlt, borderWidth: 0 },
   jobTitle: { ...type.headline, color: colors.text },
   muted: { ...type.footnote, color: colors.textMuted, marginTop: 2 },

@@ -15,6 +15,7 @@ const PATHS = {
   plusCircle: 'M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18z M12 8v8 M8 12h8',
   info: 'M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18z M12 11v5.5 M12 7.6v0.4',
   sliders: 'M4 7h9 M17 7h3 M15 4.5v5 M4 17h3 M11 17h9 M9 14.5v5',
+  trash: 'M3.5 6.5h17 M9 6.5V4.8c0-.7.5-1.3 1.2-1.3h3.6c.7 0 1.2.6 1.2 1.3v1.7 M5.6 6.5l.9 12.6c.1 1 .9 1.9 2 1.9h7c1.1 0 1.9-.9 2-1.9l.9-12.6 M10 10.5v6.5 M14 10.5v6.5',
 } as const;
 
 const FALLBACK: Record<IconName, string> = {
@@ -29,6 +30,7 @@ const FALLBACK: Record<IconName, string> = {
   plusCircle: '⊕',
   info: 'ⓘ',
   sliders: '⚙',
+  trash: '🗑',
 };
 
 export type IconName = keyof typeof PATHS;

@@ -274,16 +274,12 @@ export default function JobDashboard() {
                 <Row
                   key={c.id}
                   first={i === 0}
-                  onPress={() =>
-                    editing && canEdit ? doRemoveCandidate(c.id, c.anonCode) : router.push(`/jobs/${jobId}/evaluate/${c.id}`)
-                  }
-                  accessibilityLabel={editing && canEdit ? `Remove ${c.anonCode}` : `${scored ? 'Edit scores for' : 'Score'} ${c.anonCode}`}
+                  onPress={() => router.push(`/jobs/${jobId}/evaluate/${c.id}`)}
+                  accessibilityLabel={`${scored ? 'Edit scores for' : 'Score'} ${c.anonCode}`}
+                  onDelete={editing && canEdit ? () => doRemoveCandidate(c.id, c.anonCode) : undefined}
+                  deleteLabel={`Remove ${c.anonCode}`}
                   right={
-                    editing && canEdit ? (
-                      <View style={styles.removePill}>
-                        <Text style={styles.removeText}>Remove</Text>
-                      </View>
-                    ) : narrow ? (
+                    editing && canEdit ? null : narrow ? (
                       <Text style={[styles.status, scored && styles.statusDone]}>{scored ? '✓' : 'Score ›'}</Text>
                     ) : (
                       <View style={styles.rowRight}>
@@ -342,7 +338,7 @@ export default function JobDashboard() {
             </Text>
             <Button
               title="Delete job"
-              variant="destructive"
+              variant="danger"
               onPress={() => doDeleteJob(job.data!.job.title)}
               loading={removeJob.isPending}
             />
@@ -422,8 +418,6 @@ const styles = StyleSheet.create({
   headerActions: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
   editBtn: { minHeight: MIN_TOUCH, minWidth: MIN_TOUCH, justifyContent: 'center', alignItems: 'flex-end' },
   editText: { ...type.callout, fontWeight: '600', color: colors.text },
-  removePill: { backgroundColor: colors.dangerSoft, borderRadius: radius.pill, paddingHorizontal: spacing.lg, paddingVertical: 7 },
-  removeText: { ...type.footnote, fontWeight: '600', color: colors.dangerText },
   tool: { flexGrow: 1, flexBasis: 200, gap: 4, padding: spacing.lg + 2 },
   toolTitle: { ...type.headline, color: colors.text },
 });

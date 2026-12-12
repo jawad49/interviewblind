@@ -36,7 +36,7 @@ const PRESETS: Record<'hero' | 'section' | 'page', Blob[]> = {
  */
 export function Glow({ preset = 'hero' }: { preset?: keyof typeof PRESETS }) {
   return (
-    <View style={styles.layer} pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+    <View {...dataProps({ glow: '' })} style={styles.layer} pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
       {PRESETS[preset].map((b, i) => (
         <View
           key={i}

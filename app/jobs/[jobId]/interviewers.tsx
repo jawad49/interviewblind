@@ -4,6 +4,8 @@ import { StyleSheet, Text, View } from 'react-native';
 import { Badge } from '../../../components/Badge';
 import { Button } from '../../../components/Button';
 import { Card } from '../../../components/Card';
+import { Group, Row } from '../../../components/List';
+import { TextLink } from '../../../components/TextLink';
 import { Screen } from '../../../components/Screen';
 import { EmptyState, ErrorView, SkeletonList } from '../../../components/States';
 import { TextField } from '../../../components/TextField';
@@ -25,6 +27,8 @@ export default function Interviewers() {
   const meId = getInterviewerId(jobId);
   const blind = job.data?.job.stage === 'blind';
   const canRemove = !!adminKey && blind;
+  const [editing, setEditing] = useState(false);
+  const deleting = editing && canRemove;
 
   async function removeInterviewer(id: string, who: string) {
     const ok = await confirmAsync(
@@ -73,24 +77,42 @@ export default function Interviewers() {
       ) : list.data && list.data.length === 0 ? (
         <EmptyState title="No interviewers yet" message="Add the people who will score candidates." />
       ) : (
-        list.data?.map((i) => (
-          <Card key={i.id}>
-            <View style={styles.row}>
-              <View style={{ flex: 1, gap: spacing.xs }}>
+        <View>
+          {canRemove ? (
+            <View style={styles.editRow}>
+              <TextLink
+                title={editing ? 'Done' : 'Edit'}
+                onPress={() => setEditing((v) => !v)}
+                accessibilityLabel={editing ? 'Done removing interviewers' : 'Remove interviewers'}
+              />
+            </View>
+          ) : null}
+          <Group>
+            {list.data?.map((i, idx) => (
+              <Row
+                key={i.id}
+                first={idx === 0}
+                onDelete={deleting ? () => removeInterviewer(i.id, i.name) : undefined}
+                deleteLabel={`Remove ${i.name}`}
+                right={
+                  deleting ? null : i.id === meId ? (
+                    <Button title="Not me" variant="ghost" onPress={() => setInterviewerId(jobId, null)} />
+                  ) : (
+                    <Button
+                      title="Set as me"
+                      variant="secondary"
+                      onPress={() => setInterviewerId(jobId, i.id)}
+                      accessibilityLabel={`Set ${i.name} as me`}
+                    />
+                  )
+                }
+              >
                 <Text style={styles.name}>{i.name}</Text>
                 {i.id === meId ? <Badge label="This is you" tone="success" /> : null}
-              </View>
-              {i.id === meId ? (
-                <Button title="Not me" variant="ghost" onPress={() => setInterviewerId(jobId, null)} />
-              ) : (
-                <Button title="Set as me" variant="secondary" onPress={() => setInterviewerId(jobId, i.id)} accessibilityLabel={`Set ${i.name} as me`} />
-              )}
-              {canRemove ? (
-                <Button title="Remove" variant="destructive" onPress={() => removeInterviewer(i.id, i.name)} accessibilityLabel={`Remove ${i.name}`} />
-              ) : null}
-            </View>
-          </Card>
-        ))
+              </Row>
+            ))}
+          </Group>
+        </View>
       )}
 
       <Card>
@@ -103,7 +125,7 @@ export default function Interviewers() {
 }
 
 const styles = StyleSheet.create({
-  row: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, flexWrap: 'wrap' },
+  editRow: { alignItems: 'flex-end', marginBottom: spacing.sm },
   name: { ...type.headline, color: colors.text },
   h2: { ...type.title3, color: colors.text },
 });

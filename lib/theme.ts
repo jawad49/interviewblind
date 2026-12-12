@@ -46,6 +46,8 @@ const LIGHT = {
   mist: '#E8E8ED', // quiet chips
   // meaning
   danger: '#D70015',
+  /** iOS system red: the swipe-to-delete fill. */
+  destructiveFill: '#FF3B30',
   dangerHover: '#C20012',
   dangerText: '#C9001A',
   dangerSoft: 'rgba(215, 0, 21, 0.07)',
@@ -113,6 +115,7 @@ const DARK: Record<ColorName, string> = {
   steel: '#636366',
   mist: '#2C2C2E',
   danger: '#E0302A',
+  destructiveFill: '#FF453A',
   dangerHover: '#F03E37',
   dangerText: '#FF6961',
   dangerSoft: 'rgba(255, 69, 58, 0.14)',
