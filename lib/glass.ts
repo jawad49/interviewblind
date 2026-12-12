@@ -31,19 +31,19 @@ const variants = (Object.keys(GLASS_BLUR) as GlassVariant[])
 /*
  * Light around the pointer (components/CursorGlow.tsx): four coloured lobes. Each sits at
  * its own spot near the cursor (`--l<i>x` / `--l<i>y`, set from JS on the glow layer) and
- * fades out smoothly. `dx`/`dy`: resting offset from the cursor in px; `r`: radius;
+ * fades out slowly, so neighbouring colours overlap and blend. `dx`/`dy`: resting offset from the cursor in px; `r`: radius;
  * `follow`: how quickly it catches up with the cursor each frame (lower trails further).
  */
 export const LOBES: { color: string; dx: number; dy: number; r: number; follow: number }[] = [
-  { color: 'lightBlue', dx: 0, dy: 0, r: 400, follow: 0.3 },
-  { color: 'lightPurple', dx: 480, dy: -320, r: 440, follow: 0.11 },
-  { color: 'lightPink', dx: 400, dy: 400, r: 400, follow: 0.07 },
-  { color: 'lightTeal', dx: -470, dy: 360, r: 420, follow: 0.045 },
+  { color: 'lightBlue', dx: 0, dy: 0, r: 620, follow: 0.3 },
+  { color: 'lightPurple', dx: 400, dy: -280, r: 760, follow: 0.11 },
+  { color: 'lightPink', dx: 340, dy: 340, r: 700, follow: 0.07 },
+  { color: 'lightTeal', dx: -400, dy: 300, r: 720, follow: 0.045 },
 ];
 const lobe = ({ color: c, r }: (typeof LOBES)[number], i: number) =>
   `radial-gradient(circle ${r}px at var(--l${i}x, -4000px) var(--l${i}y, -4000px), var(--c-${c}) 0%, ` +
-  `color-mix(in srgb, var(--c-${c}) 55%, transparent) 30%, ` +
-  `color-mix(in srgb, var(--c-${c}) 18%, transparent) 65%, transparent 100%)`;
+  `color-mix(in srgb, var(--c-${c}) 75%, transparent) 35%, ` +
+  `color-mix(in srgb, var(--c-${c}) 35%, transparent) 70%, transparent 100%)`;
 const CURSOR_LIGHT_CSS = `:root [data-cursorglow] {
   background: ${LOBES.map(lobe).join(', ')};
   /* Hue drifts with where the pointer is on the page; brighter while it moves. */
