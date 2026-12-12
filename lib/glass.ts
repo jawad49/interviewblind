@@ -35,10 +35,10 @@ const variants = (Object.keys(GLASS_BLUR) as GlassVariant[])
  * `follow`: how quickly it catches up with the cursor each frame (lower trails further).
  */
 export const LOBES: { color: string; dx: number; dy: number; r: number; follow: number }[] = [
-  { color: 'lightBlue', dx: 0, dy: 0, r: 620, follow: 0.3 },
-  { color: 'lightPurple', dx: 400, dy: -280, r: 760, follow: 0.11 },
-  { color: 'lightPink', dx: 340, dy: 340, r: 700, follow: 0.07 },
-  { color: 'lightTeal', dx: -400, dy: 300, r: 720, follow: 0.045 },
+  { color: 'lightBlue', dx: 0, dy: 0, r: 500, follow: 0.3 },
+  { color: 'lightPurple', dx: 330, dy: -230, r: 610, follow: 0.11 },
+  { color: 'lightPink', dx: 280, dy: 280, r: 560, follow: 0.07 },
+  { color: 'lightTeal', dx: -330, dy: 245, r: 580, follow: 0.045 },
 ];
 const lobe = ({ color: c, r }: (typeof LOBES)[number], i: number) =>
   `radial-gradient(circle ${r}px at var(--l${i}x, -4000px) var(--l${i}y, -4000px), var(--c-${c}) 0%, ` +
