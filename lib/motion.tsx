@@ -64,9 +64,11 @@ export function Appear({
     p.set(reduce ? withTiming(1, { duration: 180 }) : withDelay(delay, withSpring(1, springs.gentle)));
   }, [p, index, reduce, seen]);
 
+  // The rise uses `top`, not a transform: a transform stays on the element after the
+  // animation, and browsers then stop glass inside it from seeing (and blurring) what's behind.
   const animated = useAnimatedStyle(() => ({
     opacity: p.get(),
-    transform: [{ translateY: reduce ? 0 : (1 - p.get()) * 20 }],
+    top: reduce ? 0 : (1 - p.get()) * 20,
   }));
   return (
     <Animated.View nativeID={id} style={[style, animated]}>

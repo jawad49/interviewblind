@@ -7,6 +7,8 @@ import { useScrollReporter } from '../lib/scroll';
 import { colors, layout, spacing, type } from '../lib/theme';
 import { Footer } from './Footer';
 import { TextLink } from './TextLink';
+import { CursorGlow } from './CursorGlow';
+import { dataProps } from '../lib/glass';
 
 interface Props {
   title?: string;
@@ -25,8 +27,10 @@ export function Screen({ title, subtitle, eyebrow, back, children }: Props) {
   const scroll = useScrollReporter();
   return (
     <SafeAreaView style={styles.safe} edges={['left', 'right']}>
+      <CursorGlow />
       <ScrollView
         {...scroll}
+        {...dataProps({ pagescroll: '' })}
         contentContainerStyle={[styles.scroll, narrow && { paddingBottom: layout.tabBar + layout.tabBarGap * 2 }]}
         keyboardShouldPersistTaps="handled"
       >

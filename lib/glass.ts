@@ -103,10 +103,10 @@ ${variants}
   box-shadow: none;
 }
 
-/* Content panes (cards on Home): the header bar's material, the same tint, blur and
-   hairline, with a soft shadow and none of the sheen. */
+/* Content panes (cards on Home): the header bar's frosted material (blur, saturation,
+   hairline) with a thinner tint, so the pointer light shows through. No sheen. */
 :root [data-glass][data-pane] {
-  --g-bg: var(--c-glassChromeScrolled);
+  --g-bg: var(--c-glassPane);
   border: 0.5px solid var(--c-divider);
   box-shadow: var(--shadow-card);
 }
@@ -121,12 +121,26 @@ ${variants}
 :root [data-glass="button"]::before,
 :root [data-glass="button"]::after { display: none; }
 
-/* A small soft glow that follows the pointer (components/CursorGlow.tsx). */
+/* Light coming from the pointer (components/CursorGlow.tsx): both layers are centred on
+   the cursor, brightest there and fading out smoothly, like a soft light source. */
 :root [data-cursorglow] {
+  --p: var(--mx, -2000px) var(--my, -2000px);
   background:
-    radial-gradient(140px circle at calc(var(--mx, -1000px) + 24px) calc(var(--my, -1000px) + 16px), var(--c-cursorGlowB), transparent 70%),
-    radial-gradient(120px circle at var(--mx, -1000px) var(--my, -1000px), var(--c-cursorGlowA), transparent 70%);
+    radial-gradient(circle 200px at var(--p),
+      var(--c-cursorGlowA) 0%,
+      color-mix(in srgb, var(--c-cursorGlowA) 45%, transparent) 30%,
+      color-mix(in srgb, var(--c-cursorGlowA) 12%, transparent) 65%,
+      transparent 100%),
+    radial-gradient(circle 460px at var(--p),
+      var(--c-cursorGlowB) 0%,
+      color-mix(in srgb, var(--c-cursorGlowB) 50%, transparent) 35%,
+      color-mix(in srgb, var(--c-cursorGlowB) 15%, transparent) 70%,
+      transparent 100%);
 }
+
+/* Page scroll views: React Native Web gives them translateZ(0), which (in Safari
+   especially) keeps the glass inside from seeing the pointer light behind them. */
+:root [data-pagescroll] { transform: none; }
 
 /* Dimmed, slightly blurred backdrop behind dialogs. */
 :root [data-dim] {

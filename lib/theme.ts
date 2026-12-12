@@ -72,9 +72,11 @@ const LIGHT = {
   glassEdge: 'rgba(0, 0, 0, 0.06)',
   glassHighlight: 'rgba(255, 255, 255, 0.5)',
   glassSolid: '#F9F9FB',
-  // the small glow that follows the pointer
-  cursorGlowA: 'rgba(0, 113, 227, 0.16)',
-  cursorGlowB: 'rgba(191, 90, 242, 0.10)',
+  // light around the pointer: a bright blue core and a wider violet halo
+  cursorGlowA: 'rgba(0, 113, 227, 0.22)',
+  cursorGlowB: 'rgba(150, 90, 240, 0.12)',
+  // content panes: thinner than the header bar, so light behind them shows through
+  glassPane: 'rgba(255, 255, 255, 0.6)',
   dim: 'rgba(0, 0, 0, 0.3)',
 } as const;
 
@@ -136,8 +138,9 @@ const DARK: Record<ColorName, string> = {
   glassBorder: 'rgba(255, 255, 255, 0.12)',
   glassEdge: 'rgba(255, 255, 255, 0.06)',
   glassHighlight: 'rgba(255, 255, 255, 0.15)',
-  cursorGlowA: 'rgba(41, 151, 255, 0.20)',
-  cursorGlowB: 'rgba(191, 90, 242, 0.14)',
+  cursorGlowA: 'rgba(41, 151, 255, 0.34)',
+  cursorGlowB: 'rgba(140, 100, 255, 0.18)',
+  glassPane: 'rgba(28, 28, 30, 0.55)',
   glassSolid: '#1D1D1F',
   dim: 'rgba(0, 0, 0, 0.45)',
 };

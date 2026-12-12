@@ -3,13 +3,11 @@ import { Platform, StyleSheet, View } from 'react-native';
 import { dataProps } from '../lib/glass';
 
 /**
- * A small, soft patch of colour that follows the mouse pointer, drawn behind
- * the page content (the page backgrounds above it are transparent on web).
+ * Tracks the mouse pointer for the cursor light: writes its position to
+ * `--mx` / `--my` on the root element. Mount once, in the app shell.
  * Web with a mouse or trackpad only: touch screens have no pointer to follow.
- * The CSS (`[data-cursorglow]` in lib/glass.ts) reads the position from
- * `--mx` / `--my` on the root element.
  */
-export function CursorGlow() {
+export function useCursorTracking() {
   useEffect(() => {
     if (Platform.OS !== 'web' || !window.matchMedia?.('(hover: hover) and (pointer: fine)').matches) return;
     const root = document.documentElement;
@@ -43,7 +41,14 @@ export function CursorGlow() {
       root.style.removeProperty('--my');
     };
   }, []);
+}
 
+/**
+ * The light itself: a layer behind a page's scrolling content, lit where the
+ * pointer is (CSS `[data-cursorglow]` in lib/glass.ts). Each page draws its own,
+ * so nothing sits between it and the page's glass: the glass can blur it.
+ */
+export function CursorGlow() {
   if (Platform.OS !== 'web') return null;
   return <View {...dataProps({ cursorglow: '' })} pointerEvents="none" style={StyleSheet.absoluteFill} />;
 }

@@ -4,6 +4,7 @@ import { Platform, ScrollView, StyleSheet, Text, useWindowDimensions, View } fro
 import { StagePill } from '../components/Badge';
 import { Button } from '../components/Button';
 import { Card } from '../components/Card';
+import { CursorGlow } from '../components/CursorGlow';
 import { Footer } from '../components/Footer';
 import { useScrollReporter } from '../lib/scroll';
 import { Group, Row } from '../components/List';
@@ -11,6 +12,7 @@ import { ProgressBar } from '../components/ProgressBar';
 import { EmptyState, ErrorView, SkeletonList } from '../components/States';
 import { TextLink } from '../components/TextLink';
 import { ApiError } from '../lib/api';
+import { dataProps } from '../lib/glass';
 import { confirmAsync, notify } from '../lib/confirm';
 import { Appear } from '../lib/motion';
 import { useDeleteJob, useJobs, useSeed } from '../lib/queries';
@@ -192,116 +194,121 @@ export default function Home() {
   }
 
   return (
-    <ScrollView
-      {...scroll}
-      style={{ backgroundColor: Platform.OS === 'web' ? 'transparent' : colors.bg }}
-      contentContainerStyle={[{ flexGrow: 1 }, narrow && { paddingBottom: layout.tabBar + layout.tabBarGap * 2 }]}
-    >
-      {/* Hero and How it works. */}
-      <View>
-      {/* Hero */}
-      <Section narrow={narrow} bare top>
-        <Appear style={styles.center}>
-          <Text style={narrow ? styles.heroSmall : styles.hero} accessibilityRole="header">
-            Score the answer before you know who gave it
-          </Text>
-          <Text style={[styles.lead, narrow && styles.leadNarrow]}>
-            Your panel scores written answers with names, gender and university hidden, then scores them again after the reveal. The difference is the bias.
-          </Text>
-        </Appear>
-        <Appear index={1} style={styles.ctas}>
-          <Button title="Start live demo" onPress={() => startDemo(false)} loading={seed.isPending} />
-          <Button title="Create a job" variant="glass" onPress={() => router.push('/jobs/new')} />
-        </Appear>
-        <Appear index={2} style={styles.center}>
-          <TextLink title="See a finished example report" chevron onPress={() => startDemo(true)} />
-        </Appear>
-        <Appear index={3} style={styles.exampleWrap}>
-          <ExampleCard />
-        </Appear>
-      </Section>
+    <View style={styles.page}>
+      <CursorGlow />
+      <ScrollView
+        {...scroll}
+        {...dataProps({ pagescroll: '' })}
+        style={{ backgroundColor: Platform.OS === 'web' ? 'transparent' : colors.bg }}
+        contentContainerStyle={[{ flexGrow: 1 }, narrow && { paddingBottom: layout.tabBar + layout.tabBarGap * 2 }]}
+      >
+        {/* Hero and How it works. */}
+        <View>
+        {/* Hero */}
+        <Section narrow={narrow} bare top>
+          <Appear style={styles.center}>
+            <Text style={narrow ? styles.heroSmall : styles.hero} accessibilityRole="header">
+              Score the answer before you know who gave it
+            </Text>
+            <Text style={[styles.lead, narrow && styles.leadNarrow]}>
+              Your panel scores written answers with names, gender and university hidden, then scores them again after the reveal. The difference is the bias.
+            </Text>
+          </Appear>
+          <Appear index={1} style={styles.ctas}>
+            <Button title="Start live demo" onPress={() => startDemo(false)} loading={seed.isPending} />
+            <Button title="Create a job" variant="glass" onPress={() => router.push('/jobs/new')} />
+          </Appear>
+          <Appear index={2} style={styles.center}>
+            <TextLink title="See a finished example report" chevron onPress={() => startDemo(true)} />
+          </Appear>
+          <Appear index={3} style={styles.exampleWrap}>
+            <ExampleCard />
+          </Appear>
+        </Section>
 
-      {/* How it works */}
-      <Section narrow={narrow} bare>
-        <Appear style={styles.center}>
-          <Text style={[styles.sectionTitle, narrow && styles.sectionTitleNarrow]} accessibilityRole="header">
-            How a session runs
-          </Text>
-          <Text style={[styles.lead, narrow && styles.leadNarrow]}>The same answers get scored twice, once blind and once with the candidate in view.</Text>
-        </Appear>
-        <View style={styles.bento}>
-          {STEPS.map((s, i) => (
-            <Appear key={s.title} index={i} style={styles.tileWrap}>
-              <Card glass style={styles.tile}>
-                <StepVisual kind={s.kind} />
-                <Text style={styles.tileTitle}>{s.title}</Text>
-                <Text style={styles.tileBody}>{s.body}</Text>
-              </Card>
-            </Appear>
-          ))}
+        {/* How it works */}
+        <Section narrow={narrow} bare>
+          <Appear style={styles.center}>
+            <Text style={[styles.sectionTitle, narrow && styles.sectionTitleNarrow]} accessibilityRole="header">
+              How a session runs
+            </Text>
+            <Text style={[styles.lead, narrow && styles.leadNarrow]}>The same answers get scored twice, once blind and once with the candidate in view.</Text>
+          </Appear>
+          <View style={styles.bento}>
+            {STEPS.map((s, i) => (
+              <Appear key={s.title} index={i} style={styles.tileWrap}>
+                <Card glass style={styles.tile}>
+                  <StepVisual kind={s.kind} />
+                  <Text style={styles.tileTitle}>{s.title}</Text>
+                  <Text style={styles.tileBody}>{s.body}</Text>
+                </Card>
+              </Appear>
+            ))}
+          </View>
+        </Section>
         </View>
-      </Section>
-      </View>
 
-      {/* Jobs */}
-      <Section narrow={narrow} bare>
-        <Appear style={styles.center}>
-          <Text style={[styles.sectionTitle, narrow && styles.sectionTitleNarrow]} accessibilityRole="header">
-            Your jobs
-          </Text>
-          <Text style={[styles.lead, narrow && styles.leadNarrow]}>Open a job to score candidates, run the reveal or read its report.</Text>
-        </Appear>
-        <View style={styles.jobs}>
-          {canEdit ? (
-            <View style={styles.editRow}>
-              <TextLink
-                title={editing ? 'Done' : 'Edit'}
-                onPress={() => setEditing((v) => !v)}
-                accessibilityLabel={editing ? 'Done removing jobs' : 'Remove jobs'}
-              />
-            </View>
-          ) : null}
-          {jobs.isLoading ? (
-            <SkeletonList rows={4} label="Loading jobs…" />
-          ) : jobs.isError ? (
-            <ErrorView error={jobs.error} onRetry={() => jobs.refetch()} />
-          ) : jobs.data && jobs.data.length === 0 ? (
-            <EmptyState title="No jobs yet" message="Start the live demo or create a job to begin." />
-          ) : (
-            <Appear index={1}>
-              <Group style={styles.jobGroup}>
-                {jobs.data?.map((job, i) => (
-                  <Row
-                    key={job.id}
-                    first={i === 0}
-                    chevron
-                    onPress={() => router.push(`/jobs/${job.id}`)}
-                    accessibilityLabel={`Open job ${job.title}, ${job.stage}`}
-                    right={<StagePill stage={job.stage} />}
-                    onDelete={editing && canEdit ? (out) => deleteJob(job.id, job.title, out) : undefined}
-                    deleteLabel={`Delete job ${job.title}`}
-                  >
-                    <Text style={styles.jobTitle} numberOfLines={1}>
-                      {job.title}
-                    </Text>
-                    <Text style={styles.muted}>
-                      {job.candidateCount} candidate{job.candidateCount === 1 ? '' : 's'} · {job.interviewerCount} interviewer
-                      {job.interviewerCount === 1 ? '' : 's'}
-                    </Text>
-                  </Row>
-                ))}
-              </Group>
-            </Appear>
-          )}
-        </View>
-      </Section>
+        {/* Jobs */}
+        <Section narrow={narrow} bare>
+          <Appear style={styles.center}>
+            <Text style={[styles.sectionTitle, narrow && styles.sectionTitleNarrow]} accessibilityRole="header">
+              Your jobs
+            </Text>
+            <Text style={[styles.lead, narrow && styles.leadNarrow]}>Open a job to score candidates, run the reveal or read its report.</Text>
+          </Appear>
+          <View style={styles.jobs}>
+            {canEdit ? (
+              <View style={styles.editRow}>
+                <TextLink
+                  title={editing ? 'Done' : 'Edit'}
+                  onPress={() => setEditing((v) => !v)}
+                  accessibilityLabel={editing ? 'Done removing jobs' : 'Remove jobs'}
+                />
+              </View>
+            ) : null}
+            {jobs.isLoading ? (
+              <SkeletonList rows={4} label="Loading jobs…" />
+            ) : jobs.isError ? (
+              <ErrorView error={jobs.error} onRetry={() => jobs.refetch()} />
+            ) : jobs.data && jobs.data.length === 0 ? (
+              <EmptyState title="No jobs yet" message="Start the live demo or create a job to begin." />
+            ) : (
+              <Appear index={1}>
+                <Group style={styles.jobGroup}>
+                  {jobs.data?.map((job, i) => (
+                    <Row
+                      key={job.id}
+                      first={i === 0}
+                      chevron
+                      onPress={() => router.push(`/jobs/${job.id}`)}
+                      accessibilityLabel={`Open job ${job.title}, ${job.stage}`}
+                      right={<StagePill stage={job.stage} />}
+                      onDelete={editing && canEdit ? (out) => deleteJob(job.id, job.title, out) : undefined}
+                      deleteLabel={`Delete job ${job.title}`}
+                    >
+                      <Text style={styles.jobTitle} numberOfLines={1}>
+                        {job.title}
+                      </Text>
+                      <Text style={styles.muted}>
+                        {job.candidateCount} candidate{job.candidateCount === 1 ? '' : 's'} · {job.interviewerCount} interviewer
+                        {job.interviewerCount === 1 ? '' : 's'}
+                      </Text>
+                    </Row>
+                  ))}
+                </Group>
+              </Appear>
+            )}
+          </View>
+        </Section>
 
-      <Footer />
-    </ScrollView>
+        <Footer />
+      </ScrollView>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
+  page: { flex: 1 },
   section: { paddingVertical: spacing.section, paddingHorizontal: spacing.xxl },
   sectionNarrow: { paddingVertical: spacing.xxxl + 16, paddingHorizontal: spacing.lg + 4 },
   sectionInner: { width: '100%', maxWidth: layout.wide, alignSelf: 'center', alignItems: 'center', gap: spacing.xl, zIndex: 1 },
