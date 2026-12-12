@@ -94,12 +94,11 @@ export function Row({ children, onPress, accessibilityLabel, first, chevron, rig
       {right}
       {chevron && !del.shown ? <Text style={styles.chevron}>›</Text> : null}
       {del.shown ? <Animated.View style={del.room} /> : null}
-      {del.shown ? <DeleteAction onPress={del.fire} label={deleteLabel ?? 'Delete'} open={del.open} /> : null}
     </>
   );
-  const sep = first ? null : styles.sep;
-  if (!onPress) return <View style={[styles.row, sep, del.shown && styles.clip]}>{body}</View>;
-  return (
+  const content = !onPress ? (
+    <View style={styles.row}>{body}</View>
+  ) : (
     <Pressable
       onPress={onPress}
       disabled={editing}
@@ -109,13 +108,18 @@ export function Row({ children, onPress, accessibilityLabel, first, chevron, rig
       accessibilityLabel={accessibilityLabel}
       style={({ pressed }) => [
         styles.row,
-        sep,
-        del.shown && styles.clip,
         !editing && (hover || pressed) && { backgroundColor: pressed ? colors.blindSoft : colors.rowHover },
       ]}
     >
       {body}
     </Pressable>
+  );
+  // The delete action sits beside the row's button, not inside it (a button can't contain a button).
+  return (
+    <View style={[!first && styles.sep, del.shown && styles.clip]}>
+      {content}
+      {del.shown ? <DeleteAction onPress={del.fire} label={deleteLabel ?? 'Delete'} open={del.open} /> : null}
+    </View>
   );
 }
 
