@@ -19,9 +19,9 @@ import { useSession } from '../lib/session';
 import { colors, layout, radius, spacing, type } from '../lib/theme';
 
 const STEPS = [
-  { n: '01', title: 'Score blind.', body: 'Interviewers see a code like C‑2741 and the written answers. No names, no universities.' },
-  { n: '02', title: 'Reveal.', body: 'Once the whole panel has scored, the facilitator shows who the candidates are. Blind scores lock.' },
-  { n: '03', title: 'See what changed.', body: 'Everyone scores the same answers again. The report shows how knowing the person moved the scores.' },
+  { title: 'Interviewers score blind', body: 'They see a code like C‑2741 and the written answers. No names, no universities.' },
+  { title: 'The facilitator reveals the candidates', body: 'Only after the whole panel has scored. From then on the blind scores are locked.' },
+  { title: 'The panel scores again', body: 'Same answers, now with names on screen. The report shows how each candidate’s score moved.' },
 ];
 
 /** The built-in demo's results, as its bias report shows them. */
@@ -160,12 +160,11 @@ export default function Home() {
       {/* Hero */}
       <Section narrow={narrow} bare top>
         <Appear style={styles.center}>
-          <Text style={styles.eyebrow}>Fair hiring, by design</Text>
           <Text style={narrow ? styles.heroSmall : styles.hero} accessibilityRole="header">
-            Judge the answer.{'\n'}Not the person.
+            Score the answer before you know who gave it
           </Text>
           <Text style={[styles.lead, narrow && styles.leadNarrow]}>
-            Score interview answers without knowing who wrote them. Then reveal the candidates and see what changed.
+            Your panel scores written answers with names, gender and university hidden, then scores them again after the reveal. The difference is the bias.
           </Text>
         </Appear>
         <Appear index={1} style={styles.ctas}>
@@ -184,18 +183,16 @@ export default function Home() {
       <Section narrow={narrow} bare>
         <Appear style={styles.center}>
           <Text style={[styles.sectionTitle, narrow && styles.sectionTitleNarrow]} accessibilityRole="header">
-            How it works.
+            How a session runs
           </Text>
-          <Text style={[styles.lead, narrow && styles.leadNarrow]}>Three steps. One honest answer about bias.</Text>
+          <Text style={[styles.lead, narrow && styles.leadNarrow]}>The same answers get scored twice, once blind and once with the candidate in view.</Text>
         </Appear>
         <View style={styles.bento}>
           {STEPS.map((s, i) => (
-            <Appear key={s.n} index={i} style={styles.tileWrap}>
-              <Card glass onPress={() => router.push('/about')} accessibilityLabel={`${s.title} Learn more`} style={styles.tile}>
-                <Text style={styles.tileNum}>{s.n}</Text>
+            <Appear key={s.title} index={i} style={styles.tileWrap}>
+              <Card glass style={styles.tile}>
                 <Text style={styles.tileTitle}>{s.title}</Text>
                 <Text style={styles.tileBody}>{s.body}</Text>
-                <Text style={styles.tileMore}>Learn more ›</Text>
               </Card>
             </Appear>
           ))}
@@ -207,9 +204,9 @@ export default function Home() {
       <Section narrow={narrow}>
         <Appear style={styles.center}>
           <Text style={[styles.sectionTitle, narrow && styles.sectionTitleNarrow]} accessibilityRole="header">
-            Your jobs.
+            Your jobs
           </Text>
-          <Text style={[styles.lead, narrow && styles.leadNarrow]}>Pick up where your panel left off.</Text>
+          <Text style={[styles.lead, narrow && styles.leadNarrow]}>Open a job to score candidates, run the reveal or read its report.</Text>
         </Appear>
         <View style={styles.jobs}>
           {canEdit ? (
@@ -267,7 +264,6 @@ const styles = StyleSheet.create({
   sectionNarrow: { paddingVertical: spacing.xxxl + 16, paddingHorizontal: spacing.lg + 4 },
   sectionInner: { width: '100%', maxWidth: layout.wide, alignSelf: 'center', alignItems: 'center', gap: spacing.xl, zIndex: 1 },
   center: { alignItems: 'center', gap: spacing.md, maxWidth: layout.text },
-  eyebrow: { ...type.lead, fontSize: 21, lineHeight: 25, fontWeight: '600', color: colors.accent, textAlign: 'center' },
   hero: { ...type.hero, fontSize: 64, lineHeight: 68, letterSpacing: -1.3, color: colors.text, textAlign: 'center' },
   heroSmall: { ...type.heroSmall, color: colors.text, textAlign: 'center' },
   lead: { ...type.lead, color: colors.textMuted, textAlign: 'center', maxWidth: 680 },
@@ -289,11 +285,9 @@ const styles = StyleSheet.create({
   sectionTitleNarrow: { fontSize: 32, lineHeight: 36, letterSpacing: -0.3 },
   bento: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.md, width: '100%', marginTop: spacing.lg },
   tileWrap: { flexGrow: 1, flexBasis: 300, flexDirection: 'column' },
-  tile: { flexGrow: 1, borderRadius: radius.xl, padding: spacing.xxl, gap: spacing.sm, minHeight: 280, borderWidth: 0 },
-  tileNum: { ...type.title1, fontSize: 40, lineHeight: 44, color: colors.accent, marginBottom: spacing.lg },
+  tile: { flexGrow: 1, borderRadius: radius.xl, padding: spacing.xxl, gap: spacing.sm, borderWidth: 0 },
   tileTitle: { ...type.title2, color: colors.text },
   tileBody: { ...type.body, color: colors.textMuted },
-  tileMore: { ...type.body, color: colors.accent, marginTop: 'auto', paddingTop: spacing.md },
   jobs: { width: '100%', maxWidth: 760, marginTop: spacing.lg },
   editRow: { alignItems: 'flex-end', marginBottom: spacing.sm },
   jobGroup: { backgroundColor: colors.surfaceAlt, borderWidth: 0 },
