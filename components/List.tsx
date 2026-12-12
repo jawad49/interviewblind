@@ -139,7 +139,10 @@ export function Row({ children, onPress, accessibilityLabel, first, chevron, rig
   const shrink = useSharedValue(0);
   const slideAway = useAnimatedStyle(() => ({ transform: [{ translateX: -away.get() * size.get().w }] }));
   const collapse = useAnimatedStyle(() =>
-    leaving.get() ? { height: size.get().h * (1 - shrink.get()), opacity: 1 - shrink.get() * 0.5 } : {},
+    // At rest, set height and opacity back explicitly: on web an empty style leaves the last inline values in place.
+    leaving.get()
+      ? { height: size.get().h * (1 - shrink.get()), opacity: 1 - shrink.get() * 0.5 }
+      : { height: 'auto', opacity: 1 },
   );
 
   async function runDelete() {

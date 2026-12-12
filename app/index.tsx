@@ -153,12 +153,7 @@ export default function Home() {
   const canEdit = !!adminKey && (jobs.data?.length ?? 0) > 0;
 
   async function deleteJob(id: string, title: string, animateOut?: () => Promise<void>): Promise<boolean> {
-    const ok = await confirmAsync(
-      `Delete “${title}”?`,
-      'The job, its candidates, interviewers, scores and report will be deleted for everyone. This can’t be undone.',
-      'Delete job',
-    );
-    if (!ok) return false;
+    // Tapping the red button is the confirmation, as in iOS: no dialog.
     await animateOut?.();
     try {
       await removeJob.mutateAsync(id);

@@ -10,7 +10,7 @@ import { Screen } from '../../../components/Screen';
 import { EmptyState, ErrorView, SkeletonList } from '../../../components/States';
 import { TextField } from '../../../components/TextField';
 import { ApiError } from '../../../lib/api';
-import { confirmAsync, notify } from '../../../lib/confirm';
+import { notify } from '../../../lib/confirm';
 import { useCreateInterviewer, useDeleteInterviewer, useInterviewers, useJob } from '../../../lib/queries';
 import { useSession } from '../../../lib/session';
 import { colors, spacing, type } from '../../../lib/theme';
@@ -31,12 +31,7 @@ export default function Interviewers() {
   const deleting = editing && canRemove;
 
   async function removeInterviewer(id: string, who: string, animateOut?: () => Promise<void>): Promise<boolean> {
-    const ok = await confirmAsync(
-      `Remove ${who}?`,
-      `${who} and every score they gave for this job will be deleted. This can’t be undone.`,
-      'Remove',
-    );
-    if (!ok) return false;
+    // Tapping the red button is the confirmation, as in iOS: no dialog.
     await animateOut?.();
     try {
       await remove.mutateAsync(id);

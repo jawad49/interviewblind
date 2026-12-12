@@ -116,12 +116,7 @@ export default function JobDashboard() {
   }
 
   async function doRemoveCandidate(id: string, code: string, animateOut?: () => Promise<void>): Promise<boolean> {
-    const ok = await confirmAsync(
-      `Remove ${code}?`,
-      'Their answers and every score given to them will be deleted. This can’t be undone.',
-      'Remove',
-    );
-    if (!ok) return false;
+    // Tapping the red button is the confirmation, as in iOS: no dialog.
     await animateOut?.();
     try {
       await removeCandidate.mutateAsync(id);
