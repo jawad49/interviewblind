@@ -1,17 +1,28 @@
-import { useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
-import Animated, { SlideInRight, SlideOutRight } from 'react-native-reanimated';
+import Animated, {
+  Easing,
+  runOnJS,
+  useAnimatedStyle,
+  useReducedMotion,
+  useSharedValue,
+  withTiming,
+  type SharedValue,
+} from 'react-native-reanimated';
 import { colors, radius, shadow, spacing, type } from '../lib/theme';
 import { Icon } from './Icon';
 
 /** Width of the red delete action, as in iOS lists. */
 const ACTION_WIDTH = 76;
+/** iOS list editing curve: quick start, long soft settle. */
+const SLIDE = { duration: 420, easing: Easing.bezier(0.32, 0.72, 0, 1) };
 
 /** iOS-style trailing delete action: a full-height red block with a white trash can. */
-function DeleteAction({ onPress, label }: { onPress: () => void; label: string }) {
+function DeleteAction({ onPress, label, open }: { onPress: () => void; label: string; open: SharedValue<number> }) {
   const [hover, setHover] = useState(false);
+  const slide = useAnimatedStyle(() => ({ transform: [{ translateX: (1 - open.get()) * ACTION_WIDTH }] }));
   return (
-    <Animated.View entering={SlideInRight.duration(260)} exiting={SlideOutRight.duration(200)} style={styles.actionWrap}>
+    <Animated.View style={[styles.actionWrap, slide]}>
       <Pressable
         onPress={onPress}
         onHoverIn={() => setHover(true)}
@@ -24,6 +35,36 @@ function DeleteAction({ onPress, label }: { onPress: () => void; label: string }
       </Pressable>
     </Animated.View>
   );
+}
+
+/**
+ * Slides the delete action in when `onDelete` is set and back out when it is
+ * cleared. The action stays mounted until it has slid away.
+ */
+function useDeleteSlide(onDelete?: () => void) {
+  const reduce = useReducedMotion();
+  const editing = !!onDelete;
+  const open = useSharedValue(editing ? 1 : 0);
+  // While sliding back out, the action stays on screen (but does nothing).
+  const [closing, setClosing] = useState(false);
+  const [wasEditing, setWasEditing] = useState(editing);
+  if (wasEditing !== editing) {
+    setWasEditing(editing);
+    setClosing(!editing);
+  }
+
+  useEffect(() => {
+    const timing = reduce ? { duration: 0 } : SLIDE;
+    open.set(
+      withTiming(editing ? 1 : 0, timing, (done) => {
+        if (done && !editing) runOnJS(setClosing)(false);
+      }),
+    );
+  }, [editing, reduce, open]);
+
+  // The row content makes room as the action arrives.
+  const room = useAnimatedStyle(() => ({ width: open.get() * ACTION_WIDTH }));
+  return { open, shown: editing || closing, room, fire: onDelete ?? (() => undefined) };
 }
 
 /** Apple-style inset grouped list: one rounded surface, rows split by hairlines. */
@@ -45,25 +86,33 @@ interface RowProps {
 
 export function Row({ children, onPress, accessibilityLabel, first, chevron, right, onDelete, deleteLabel }: RowProps) {
   const [hover, setHover] = useState(false);
+  const del = useDeleteSlide(onDelete);
+  const editing = !!onDelete;
   const body = (
     <>
       <View style={styles.main}>{children}</View>
       {right}
-      {chevron && !onDelete ? <Text style={styles.chevron}>›</Text> : null}
-      {onDelete ? <DeleteAction onPress={onDelete} label={deleteLabel ?? 'Delete'} /> : null}
+      {chevron && !del.shown ? <Text style={styles.chevron}>›</Text> : null}
+      {del.shown ? <Animated.View style={del.room} /> : null}
+      {del.shown ? <DeleteAction onPress={del.fire} label={deleteLabel ?? 'Delete'} open={del.open} /> : null}
     </>
   );
   const sep = first ? null : styles.sep;
-  if (onDelete) return <View style={[styles.row, sep, styles.rowEditing]}>{body}</View>;
-  if (!onPress) return <View style={[styles.row, sep]}>{body}</View>;
+  if (!onPress) return <View style={[styles.row, sep, del.shown && styles.clip]}>{body}</View>;
   return (
     <Pressable
       onPress={onPress}
+      disabled={editing}
       onHoverIn={() => setHover(true)}
       onHoverOut={() => setHover(false)}
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel}
-      style={({ pressed }) => [styles.row, sep, (hover || pressed) && { backgroundColor: pressed ? colors.blindSoft : colors.rowHover }]}
+      style={({ pressed }) => [
+        styles.row,
+        sep,
+        del.shown && styles.clip,
+        !editing && (hover || pressed) && { backgroundColor: pressed ? colors.blindSoft : colors.rowHover },
+      ]}
     >
       {body}
     </Pressable>
@@ -99,7 +148,7 @@ const styles = StyleSheet.create({
     paddingVertical: spacing.md + 2,
     minHeight: 64,
   },
-  rowEditing: { paddingRight: ACTION_WIDTH + spacing.md },
+  clip: { overflow: 'hidden' },
   actionWrap: { position: 'absolute', top: 0, bottom: 0, right: 0, width: ACTION_WIDTH },
   action: { flex: 1, backgroundColor: colors.destructiveFill, alignItems: 'center', justifyContent: 'center' },
   sep: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.hairline },
