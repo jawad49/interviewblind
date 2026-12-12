@@ -12,7 +12,7 @@ interface Props {
   style?: StyleProp<ViewStyle>;
   onPress?: () => void;
   accessibilityLabel?: string;
-  /** Frosted glass instead of a solid surface: use over colourful sections. */
+  /** Frosted glass, the same material as the header bar, instead of a solid surface. */
   glass?: boolean;
 }
 
@@ -35,7 +35,7 @@ export function Card({ children, style, onPress, accessibilityLabel, glass }: Pr
     lift.set(withSpring(0, springs.snappy));
   };
   const surface = glass ? [styles.card, styles.glass] : styles.card;
-  const material = glass ? glassProps('card') : {};
+  const material = glass ? glassProps('card', { pane: '' }) : {};
 
   if (!onPress) {
     return (

@@ -6,7 +6,6 @@ import { Appear } from '../lib/motion';
 import { useScrollReporter } from '../lib/scroll';
 import { colors, layout, spacing, type } from '../lib/theme';
 import { Footer } from './Footer';
-import { Glow } from './Glow';
 import { TextLink } from './TextLink';
 
 interface Props {
@@ -31,9 +30,6 @@ export function Screen({ title, subtitle, eyebrow, back, children }: Props) {
         contentContainerStyle={[styles.scroll, narrow && { paddingBottom: layout.tabBar + layout.tabBarGap * 2 }]}
         keyboardShouldPersistTaps="handled"
       >
-        <View style={styles.glow}>
-          <Glow preset="page" />
-        </View>
         <View style={[styles.inner, { paddingHorizontal: pad, paddingTop: layout.nav + (narrow ? spacing.xl : spacing.xxxl) }]}>
           {title || subtitle || eyebrow || back ? (
             <Appear style={styles.head}>
@@ -60,7 +56,6 @@ export function Screen({ title, subtitle, eyebrow, back, children }: Props) {
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.bg },
   scroll: { flexGrow: 1 },
-  glow: { position: 'absolute', top: 0, left: 0, right: 0, height: 520, overflow: 'hidden' },
   inner: {
     flexGrow: 1,
     width: '100%',

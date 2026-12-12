@@ -5,7 +5,6 @@ import { StagePill } from '../components/Badge';
 import { Button } from '../components/Button';
 import { Card } from '../components/Card';
 import { Footer } from '../components/Footer';
-import { Glow } from '../components/Glow';
 import { useScrollReporter } from '../lib/scroll';
 import { Group, Row } from '../components/List';
 import { ProgressBar } from '../components/ProgressBar';
@@ -19,10 +18,59 @@ import { useSession } from '../lib/session';
 import { colors, layout, radius, spacing, type } from '../lib/theme';
 
 const STEPS = [
-  { title: 'Interviewers score blind', body: 'They see a code like C‑2741 and the written answers. No names, no universities.' },
-  { title: 'The facilitator reveals the candidates', body: 'Only after the whole panel has scored. From then on the blind scores are locked.' },
-  { title: 'The panel scores again', body: 'Same answers, now with names on screen. The report shows how each candidate’s score moved.' },
-];
+  { kind: 'blind', title: 'Interviewers score blind', body: 'They see a code like C‑2741 and the written answers. No names, no universities.' },
+  { kind: 'reveal', title: 'The facilitator reveals the candidates', body: 'Only after the whole panel has scored. From then on the blind scores are locked.' },
+  { kind: 'compare', title: 'The panel scores again', body: 'Same answers, now with names on screen. The report shows how each candidate’s score moved.' },
+] as const;
+
+/** A small piece of the real screens for each step, using C-2741 from the built-in demo. */
+function StepVisual({ kind }: { kind: (typeof STEPS)[number]['kind'] }) {
+  if (kind === 'blind') {
+    return (
+      <View style={styles.visual}>
+        <View style={styles.visualRow}>
+          <Text style={styles.visualCode}>C‑2741</Text>
+          <View style={styles.redaction} accessibilityLabel="Name hidden" />
+        </View>
+        <View style={styles.scale}>
+          {[1, 2, 3, 4, 5].map((n) => (
+            <View key={n} style={[styles.scaleStep, n === 4 && styles.scaleStepOn]}>
+              <Text style={[styles.scaleText, n === 4 && styles.scaleTextOn]}>{n}</Text>
+            </View>
+          ))}
+        </View>
+      </View>
+    );
+  }
+  if (kind === 'reveal') {
+    return (
+      <View style={styles.visual}>
+        <View style={styles.visualRow}>
+          <Text style={styles.visualCode}>C‑2741</Text>
+          <Text style={styles.visualArrow}>→</Text>
+          <Text style={styles.visualName}>Amara Okafor</Text>
+        </View>
+        <Text style={styles.visualMeta}>Riverside Community College</Text>
+      </View>
+    );
+  }
+  return (
+    <View style={styles.visual}>
+      <View style={styles.visualRow}>
+        <View>
+          <Text style={styles.visualMeta}>Blind</Text>
+          <Text style={styles.visualScore}>4.27</Text>
+        </View>
+        <Text style={styles.visualArrow}>→</Text>
+        <View>
+          <Text style={styles.visualMeta}>Revealed</Text>
+          <Text style={styles.visualScore}>3.83</Text>
+        </View>
+        <Text style={[styles.visualDelta, { color: colors.dangerText }]}>−0.43</Text>
+      </View>
+    </View>
+  );
+}
 
 /** The built-in demo's results, as its bias report shows them. */
 const EXAMPLE = [
@@ -40,7 +88,7 @@ function Section({
 }: {
   children: ReactNode;
   narrow: boolean;
-  /** Transparent, so a shared glow behind several sections shows through without seams. */
+  /** Transparent: the section sits on the page background instead of its own surface. */
   bare?: boolean;
   /** First section: leave room for the floating header. */
   top?: boolean;
@@ -151,12 +199,11 @@ export default function Home() {
   return (
     <ScrollView
       {...scroll}
-      style={{ backgroundColor: colors.surface }}
+      style={{ backgroundColor: colors.bg }}
       contentContainerStyle={[{ flexGrow: 1 }, narrow && { paddingBottom: layout.tabBar + layout.tabBarGap * 2 }]}
     >
-      {/* Hero and How it works share one continuous glow, so there is no line between them. */}
-      <View style={styles.story}>
-        <Glow preset="story" fade="bottom" />
+      {/* Hero and How it works. */}
+      <View>
       {/* Hero */}
       <Section narrow={narrow} bare top>
         <Appear style={styles.center}>
@@ -191,6 +238,7 @@ export default function Home() {
           {STEPS.map((s, i) => (
             <Appear key={s.title} index={i} style={styles.tileWrap}>
               <Card glass style={styles.tile}>
+                <StepVisual kind={s.kind} />
                 <Text style={styles.tileTitle}>{s.title}</Text>
                 <Text style={styles.tileBody}>{s.body}</Text>
               </Card>
@@ -201,7 +249,7 @@ export default function Home() {
       </View>
 
       {/* Jobs */}
-      <Section narrow={narrow}>
+      <Section narrow={narrow} bare>
         <Appear style={styles.center}>
           <Text style={[styles.sectionTitle, narrow && styles.sectionTitleNarrow]} accessibilityRole="header">
             Your jobs
@@ -259,7 +307,6 @@ export default function Home() {
 }
 
 const styles = StyleSheet.create({
-  story: { backgroundColor: colors.surface, overflow: 'hidden' },
   section: { paddingVertical: spacing.section, paddingHorizontal: spacing.xxl },
   sectionNarrow: { paddingVertical: spacing.xxxl + 16, paddingHorizontal: spacing.lg + 4 },
   sectionInner: { width: '100%', maxWidth: layout.wide, alignSelf: 'center', alignItems: 'center', gap: spacing.xl, zIndex: 1 },
@@ -288,6 +335,29 @@ const styles = StyleSheet.create({
   tile: { flexGrow: 1, borderRadius: radius.xl, padding: spacing.xxl, gap: spacing.sm, borderWidth: 0 },
   tileTitle: { ...type.title2, color: colors.text },
   tileBody: { ...type.body, color: colors.textMuted },
+  // Step visuals: an inset strip at the top of each card, all the same height.
+  visual: {
+    height: 92,
+    marginBottom: spacing.md,
+    paddingHorizontal: spacing.lg,
+    borderRadius: radius.md,
+    backgroundColor: colors.tint,
+    justifyContent: 'center',
+    gap: spacing.sm,
+  },
+  visualRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
+  visualCode: { ...type.headline, color: colors.text, fontVariant: ['tabular-nums'] },
+  visualName: { ...type.headline, color: colors.text },
+  visualArrow: { ...type.body, color: colors.textMuted },
+  visualMeta: { ...type.footnote, color: colors.textMuted },
+  visualScore: { ...type.title3, color: colors.text, fontVariant: ['tabular-nums'] },
+  visualDelta: { ...type.headline, marginLeft: 'auto', fontVariant: ['tabular-nums'] },
+  redaction: { width: 88, height: 14, borderRadius: 2, backgroundColor: colors.text },
+  scale: { flexDirection: 'row', gap: 6 },
+  scaleStep: { flex: 1, height: 26, borderRadius: radius.sm, backgroundColor: colors.card, alignItems: 'center', justifyContent: 'center' },
+  scaleStepOn: { backgroundColor: colors.primary },
+  scaleText: { ...type.footnote, fontWeight: '600', color: colors.textMuted, fontVariant: ['tabular-nums'] },
+  scaleTextOn: { color: colors.primaryText },
   jobs: { width: '100%', maxWidth: 760, marginTop: spacing.lg },
   editRow: { alignItems: 'flex-end', marginBottom: spacing.sm },
   jobGroup: { backgroundColor: colors.surfaceAlt, borderWidth: 0 },

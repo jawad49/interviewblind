@@ -73,11 +73,6 @@ const LIGHT = {
   glassHighlight: 'rgba(255, 255, 255, 0.5)',
   glassSolid: '#F9F9FB',
   dim: 'rgba(0, 0, 0, 0.3)',
-  // background glow
-  blobBlue: '#0071E3',
-  blobPurple: '#BF5AF2',
-  blobPink: '#FF375F',
-  blobTeal: '#64D2FF',
 } as const;
 
 export type ColorName = keyof typeof LIGHT;
@@ -140,10 +135,6 @@ const DARK: Record<ColorName, string> = {
   glassHighlight: 'rgba(255, 255, 255, 0.15)',
   glassSolid: '#1D1D1F',
   dim: 'rgba(0, 0, 0, 0.45)',
-  blobBlue: '#2997FF',
-  blobPurple: '#BF5AF2',
-  blobPink: '#FF375F',
-  blobTeal: '#64D2FF',
 };
 
 /** Concrete values, for the few places that can't take a CSS variable (SVG attributes). */
@@ -163,13 +154,11 @@ const SHADOWS = {
     card: '0px 1px 2px rgba(0, 0, 0, 0.03)',
     raised: '0px 8px 30px rgba(0, 0, 0, 0.08)',
     glass: '0px 8px 32px rgba(0, 0, 0, 0.08)',
-    blobOpacity: '0.35',
   },
   dark: {
     card: '0px 0px 0px 1px rgba(255, 255, 255, 0.04)',
     raised: '0px 0px 0px 1px rgba(255, 255, 255, 0.10), 0px 10px 40px rgba(0, 0, 0, 0.6)',
     glass: '0px 8px 32px rgba(0, 0, 0, 0.45)',
-    blobOpacity: '0.42',
   },
 } as const;
 
@@ -178,9 +167,9 @@ export const shadowRaised = { boxShadow: isWeb ? 'var(--shadow-raised)' : SHADOW
 
 /** The CSS variable sheet behind `colors` (web only). */
 export function themeCss(): string {
-  const vars = (c: Record<ColorName, string>, s: { card: string; raised: string; glass: string; blobOpacity: string }) =>
+  const vars = (c: Record<ColorName, string>, s: { card: string; raised: string; glass: string }) =>
     names.map((n) => `--c-${n}: ${c[n]};`).join(' ') +
-    ` --shadow-card: ${s.card}; --shadow-raised: ${s.raised}; --shadow-glass: ${s.glass}; --blob-opacity: ${s.blobOpacity};`;
+    ` --shadow-card: ${s.card}; --shadow-raised: ${s.raised}; --shadow-glass: ${s.glass};`;
   return `
     :root { ${vars(LIGHT, SHADOWS.light)} color-scheme: light; }
     :root[data-theme="dark"] { ${vars(DARK, SHADOWS.dark)} color-scheme: dark; }

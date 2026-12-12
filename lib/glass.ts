@@ -103,6 +103,16 @@ ${variants}
   box-shadow: none;
 }
 
+/* Content panes (cards on Home): the header bar's material, the same tint, blur and
+   hairline, with a soft shadow and none of the sheen. */
+:root [data-glass][data-pane] {
+  --g-bg: var(--c-glassChromeScrolled);
+  border: 0.5px solid var(--c-divider);
+  box-shadow: var(--shadow-card);
+}
+:root [data-glass][data-pane]::before,
+:root [data-glass][data-pane]::after { display: none; }
+
 /* Dimmed, slightly blurred backdrop behind dialogs. */
 :root [data-dim] {
   background-color: var(--c-dim);
@@ -110,36 +120,7 @@ ${variants}
   backdrop-filter: blur(6px);
 }
 
-/* Soft colour glow behind sections, so the glass has something to show.
-   The layer fades out toward its top and bottom, so a glow never stops at a hard line
-   where one section meets the next. */
-:root [data-glow="both"] {
-  -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 22%, #000 70%, transparent 100%);
-  mask-image: linear-gradient(to bottom, transparent 0%, #000 22%, #000 70%, transparent 100%);
-}
-:root [data-glow="bottom"] {
-  -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 82%, transparent 100%);
-  mask-image: linear-gradient(to bottom, #000 0%, #000 82%, transparent 100%);
-}
-:root [data-blob] {
-  position: absolute;
-  border-radius: 50%;
-  filter: blur(100px);
-  opacity: var(--blob-opacity);
-  pointer-events: none;
-  will-change: transform;
-  animation: ib-drift-a 26s ease-in-out infinite alternate;
-}
-:root [data-blob="blue"] { background: var(--c-blobBlue); }
-:root [data-blob="purple"] { background: var(--c-blobPurple); animation-name: ib-drift-b; animation-duration: 30s; }
-:root [data-blob="pink"] { background: var(--c-blobPink); animation-name: ib-drift-c; animation-duration: 22s; }
-:root [data-blob="teal"] { background: var(--c-blobTeal); animation-name: ib-drift-b; animation-duration: 28s; animation-direction: alternate-reverse; }
-@keyframes ib-drift-a { from { transform: translate(0, 0) scale(1); } to { transform: translate(8%, 6%) scale(1.12); } }
-@keyframes ib-drift-b { from { transform: translate(0, 0) scale(1.05); } to { transform: translate(-10%, 4%) scale(0.92); } }
-@keyframes ib-drift-c { from { transform: translate(0, 0) scale(0.95); } to { transform: translate(6%, -8%) scale(1.1); } }
-
 @media (prefers-reduced-motion: reduce) {
-  :root [data-blob] { animation: none; }
   :root [data-glass]::before { transition: none; }
 }
 
@@ -156,7 +137,6 @@ ${variants}
   }
   :root [data-glass]::before { display: none; }
   :root [data-dim] { background-color: rgba(0, 0, 0, 0.5); -webkit-backdrop-filter: none; backdrop-filter: none; }
-  :root [data-blob] { display: none; }
 }
 `;
 
