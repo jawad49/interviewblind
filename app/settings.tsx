@@ -7,7 +7,7 @@ import { Card } from '../components/Card';
 import { Screen } from '../components/Screen';
 import { EmptyState, ErrorView, Loading } from '../components/States';
 import { TextField } from '../components/TextField';
-import { ApiError, apiBase, apiBaseMissing } from '../lib/api';
+import { api, ApiError, apiBase, apiBaseMissing } from '../lib/api';
 import { confirmAsync, notify } from '../lib/confirm';
 import { useInterviewers, useJobs, useReset } from '../lib/queries';
 import { useSession } from '../lib/session';
@@ -40,12 +40,35 @@ export default function Settings() {
   const interviewers = useInterviewers(jobId ?? undefined);
   const reset = useReset();
   const [keyInput, setKeyInput] = useState('');
+  const [keyError, setKeyError] = useState<string | null>(null);
+  const [checking, setChecking] = useState(false);
   const meId = jobId ? getInterviewerId(jobId) : null;
+  const adminOn = !!adminKey;
 
-  async function saveKey() {
-    await setAdminKey(keyInput);
-    setKeyInput('');
-    notify('Saved', keyInput.trim() ? 'Admin key saved on this device.' : 'Admin key removed from this device.');
+  async function turnOnAdmin() {
+    const key = keyInput.trim();
+    if (!key) return;
+    setKeyError(null);
+    setChecking(true);
+    try {
+      // Check the key with the server first, so admin mode never turns on with a wrong key.
+      const res = await api<{ admin?: boolean }>('/health', { adminKey: key });
+      if (!res.admin) {
+        setKeyError('That admin key isn’t right. Check it and try again.');
+        return;
+      }
+      await setAdminKey(key);
+      setKeyInput('');
+    } catch (e) {
+      setKeyError(e instanceof Error ? e.message : 'Could not check the key.');
+    } finally {
+      setChecking(false);
+    }
+  }
+
+  async function turnOffAdmin() {
+    const ok = await confirmAsync('Turn off admin mode', 'The admin key will be removed from this device.', 'Turn off');
+    if (ok) await setAdminKey(null);
   }
 
   async function resetAll() {
@@ -62,13 +85,17 @@ export default function Settings() {
     } catch (e) {
       notify(
         'Could not reset',
-        e instanceof ApiError && e.status === 401 ? 'The admin key is missing or incorrect.' : e instanceof Error ? e.message : 'Unknown error',
+        e instanceof ApiError && e.status === 401
+          ? 'The admin key is missing or incorrect.'
+          : e instanceof Error
+            ? e.message
+            : 'Unknown error',
       );
     }
   }
 
   return (
-    <Screen title="Settings">
+    <Screen title="Settings" subtitle="Choose who you are, and turn on admin mode if you’re running the session.">
       <Card>
         <Text style={styles.h2}>Who are you?</Text>
         <Text style={styles.muted}>Pick a job, then pick your name. This is remembered on this device only.</Text>
@@ -112,24 +139,58 @@ export default function Settings() {
         )}
       </Card>
 
-      <Card>
-        <Text style={styles.h2}>Admin key</Text>
-        <Text style={styles.muted}>
-          The facilitator needs this to start the demo, reveal identities and reset data. Saved on this device only.
-        </Text>
-        {adminKey ? <Badge label="Admin key saved" tone="success" /> : <Badge label="No admin key saved" tone="warning" />}
-        <TextField
-          label={adminKey ? 'Replace admin key' : 'Admin key'}
-          value={keyInput}
-          onChangeText={setKeyInput}
-          secureTextEntry
-          autoCapitalize="none"
-          placeholder="Paste the admin key"
-        />
-        <View style={styles.row}>
-          <Button title="Save key" onPress={saveKey} disabled={keyInput.trim().length === 0} />
-          {adminKey ? <Button title="Remove key" variant="secondary" onPress={() => setAdminKey(null)} /> : null}
+      <Card style={adminOn ? styles.adminOn : null}>
+        <View style={styles.adminHead}>
+          <Text style={styles.h2}>Admin mode</Text>
+          <View style={[styles.status, adminOn ? styles.statusOn : styles.statusOff]}>
+            <View
+              style={[
+                styles.statusDot,
+                {
+                  backgroundColor: adminOn ? colors.success : colors.textFaint,
+                },
+              ]}
+            />
+            <Text style={[styles.statusText, { color: adminOn ? colors.successText : colors.textMuted }]}>
+              {adminOn ? 'On' : 'Off'}
+            </Text>
+          </View>
         </View>
+        <Text style={styles.muted}>
+          For the facilitator running the session. Turn it on with the admin key; it stays on for this device only.
+        </Text>
+        <View style={styles.unlocks}>
+          {[
+            'Start the live demo and the example report',
+            'Reveal identities once everyone has scored',
+            'Remove candidates and interviewers while a job is blind',
+            'Reset all data',
+          ].map((t) => (
+            <View key={t} style={styles.unlock}>
+              <Text style={[styles.unlockMark, adminOn && { color: colors.success }]}>{adminOn ? '✓' : '·'}</Text>
+              <Text style={styles.unlockText}>{t}</Text>
+            </View>
+          ))}
+        </View>
+        {adminOn ? (
+          <Button title="Turn off admin mode" variant="secondary" onPress={turnOffAdmin} />
+        ) : (
+          <>
+            <TextField
+              label="Admin key"
+              value={keyInput}
+              onChangeText={(v) => {
+                setKeyInput(v);
+                setKeyError(null);
+              }}
+              secureTextEntry
+              autoCapitalize="none"
+              placeholder="Paste the admin key"
+              error={keyError}
+            />
+            <Button title="Turn on admin mode" onPress={turnOnAdmin} disabled={keyInput.trim().length === 0} loading={checking} />
+          </>
+        )}
       </Card>
 
       <Card>
@@ -142,11 +203,13 @@ export default function Settings() {
         ) : null}
       </Card>
 
-      <Card style={styles.danger}>
-        <Text style={[styles.h2, { color: colors.dangerText }]}>Danger zone</Text>
-        <Text style={styles.muted}>Deletes every job, candidate and score. Requires the admin key.</Text>
-        <Button title="Reset all data" variant="danger" onPress={resetAll} loading={reset.isPending} />
-      </Card>
+      {adminOn ? (
+        <Card style={styles.danger}>
+          <Text style={[styles.h2, { color: colors.dangerText }]}>Danger zone</Text>
+          <Text style={styles.muted}>Deletes every job, candidate and score, for everyone. This can’t be undone.</Text>
+          <Button title="Reset all data" variant="danger" onPress={resetAll} loading={reset.isPending} />
+        </Card>
+      ) : null}
     </Screen>
   );
 }
@@ -154,7 +217,12 @@ export default function Settings() {
 const styles = StyleSheet.create({
   h2: { ...type.title3, color: colors.text },
   muted: { ...type.subhead, color: colors.textMuted },
-  label: { ...type.footnote, fontWeight: '600', color: colors.text, marginTop: spacing.sm },
+  label: {
+    ...type.footnote,
+    fontWeight: '600',
+    color: colors.text,
+    marginTop: spacing.sm,
+  },
   hint: { ...type.caption, color: colors.textMuted },
   row: { flexDirection: 'row', gap: spacing.md, flexWrap: 'wrap' },
   choice: {
@@ -169,9 +237,40 @@ const styles = StyleSheet.create({
     borderRadius: radius.sm,
     backgroundColor: colors.card,
   },
-  choiceOn: { borderColor: colors.primary, backgroundColor: colors.primarySoft },
+  choiceOn: {
+    borderColor: colors.primary,
+    backgroundColor: colors.primarySoft,
+  },
   choiceText: { ...type.callout, color: colors.text, fontWeight: '600' },
   check: { ...type.title3, color: colors.primary },
   warn: { ...type.subhead, color: colors.warningText },
   danger: { borderColor: colors.danger },
+  adminOn: { borderColor: colors.success },
+  adminHead: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: spacing.md,
+  },
+  status: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    borderRadius: radius.pill,
+    paddingHorizontal: spacing.md,
+    paddingVertical: 5,
+  },
+  statusOn: { backgroundColor: colors.successSoft },
+  statusOff: { backgroundColor: colors.blindSoft },
+  statusDot: { width: 7, height: 7, borderRadius: 4 },
+  statusText: { ...type.footnote, fontWeight: '600' },
+  unlocks: { gap: spacing.xs, marginVertical: spacing.xs },
+  unlock: { flexDirection: 'row', gap: spacing.sm },
+  unlockMark: {
+    ...type.subhead,
+    width: 14,
+    fontWeight: '700',
+    color: colors.textFaint,
+  },
+  unlockText: { ...type.subhead, color: colors.text, flex: 1 },
 });

@@ -37,6 +37,8 @@ const GLOBAL_CSS = `
   :root.theme-switching, :root.theme-switching * {
     transition: background-color 0.3s ease, border-color 0.3s ease, color 0.3s ease, fill 0.3s ease, stroke 0.3s ease !important;
   }
+  ::view-transition-old(root), ::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
+  ::view-transition-new(root) { z-index: 2; }
   @media (prefers-reduced-motion: reduce) {
     :root.theme-switching, :root.theme-switching * { transition: none !important; }
   }
@@ -52,11 +54,30 @@ if (isWeb && !document.getElementById('ib-theme')) {
   apply(c === 'system' ? (systemDark() ? 'dark' : 'light') : c);
 }
 
+export interface Origin {
+  x: number;
+  y: number;
+}
+
+type ViewTransitionDoc = Document & {
+  startViewTransition?: (cb: () => Promise<void>) => { ready: Promise<void> };
+};
+
+function store(c: ThemeChoice) {
+  try {
+    if (c === 'system') window.localStorage.removeItem(KEY);
+    else window.localStorage.setItem(KEY, c);
+  } catch {
+    // storage may be unavailable; the choice still applies for this visit
+  }
+}
+
 interface ThemeCtx {
   choice: ThemeChoice;
   resolved: Resolved;
-  setChoice: (c: ThemeChoice) => void;
-  toggle: () => void;
+  /** `origin` is where the switch was tapped (viewport px); the new theme grows from there. */
+  setChoice: (c: ThemeChoice, origin?: Origin) => void;
+  toggle: (origin?: Origin) => void;
 }
 
 const Ctx = createContext<ThemeCtx | null>(null);
@@ -68,23 +89,50 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => apply(resolved), [resolved]);
 
-  const setChoice = useCallback((c: ThemeChoice) => {
-    if (isWeb) {
-      // Cross-fade colours only while switching, so normal interaction stays instant.
-      const root = document.documentElement;
-      root.classList.add('theme-switching');
-      window.setTimeout(() => root.classList.remove('theme-switching'), 350);
-      try {
-        if (c === 'system') window.localStorage.removeItem(KEY);
-        else window.localStorage.setItem(KEY, c);
-      } catch {
-        // storage may be unavailable; the choice still applies for this visit
-      }
+  const setChoice = useCallback((c: ThemeChoice, origin?: Origin) => {
+    if (!isWeb) {
+      setChoiceState(c);
+      return;
     }
-    setChoiceState(c);
+    store(c);
+    const root = document.documentElement;
+    const next: Resolved = c === 'system' ? (systemDark() ? 'dark' : 'light') : c;
+    const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    const doc = document as ViewTransitionDoc;
+
+    if (root.dataset.theme === next || reduce || !doc.startViewTransition) {
+      // Fallback: a short colour cross-fade (none with reduced motion).
+      if (!reduce) {
+        root.classList.add('theme-switching');
+        window.setTimeout(() => root.classList.remove('theme-switching'), 350);
+      }
+      setChoiceState(c);
+      return;
+    }
+
+    // iPhone-style: the new appearance grows out of the switch as a circle.
+    const x = origin?.x ?? window.innerWidth - 40;
+    const y = origin?.y ?? 22;
+    const radius = Math.hypot(Math.max(x, window.innerWidth - x), Math.max(y, window.innerHeight - y));
+    const transition = doc.startViewTransition(async () => {
+      apply(next);
+      setChoiceState(c);
+      await new Promise((r) => window.setTimeout(r, 30));
+    });
+    transition.ready
+      .then(() => {
+        root.animate(
+          { clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${radius}px at ${x}px ${y}px)`] },
+          { duration: 600, easing: 'cubic-bezier(0.32, 0.72, 0, 1)', pseudoElement: '::view-transition-new(root)' },
+        );
+      })
+      .catch(() => undefined);
   }, []);
 
-  const toggle = useCallback(() => setChoice(resolved === 'dark' ? 'light' : 'dark'), [resolved, setChoice]);
+  const toggle = useCallback(
+    (origin?: Origin) => setChoice(resolved === 'dark' ? 'light' : 'dark', origin),
+    [resolved, setChoice],
+  );
 
   const value = useMemo(() => ({ choice, resolved, setChoice, toggle }), [choice, resolved, setChoice, toggle]);
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
@@ -99,4 +147,11 @@ export function useTheme(): ThemeCtx {
 /** A colour's concrete value in the current theme, for props that can't use CSS variables. */
 export function useRawColor(name: ColorName): string {
   return palettes[useTheme().resolved][name];
+}
+
+/** Centre of an element (by nativeID) in viewport pixels, to start the theme animation there. */
+export function originOf(id: string): Origin | undefined {
+  if (!isWeb) return undefined;
+  const r = document.getElementById(id)?.getBoundingClientRect();
+  return r ? { x: r.left + r.width / 2, y: r.top + r.height / 2 } : undefined;
 }

@@ -1,6 +1,6 @@
 import { router, type Href } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { Pressable, StyleSheet, Text, useWindowDimensions, View, type GestureResponderEvent } from 'react-native';
 import Animated, { FadeIn } from 'react-native-reanimated';
 import { colors, layout, MIN_TOUCH, spacing, type } from '../lib/theme';
 import { useTheme, type ThemeChoice } from '../lib/themeMode';
@@ -12,7 +12,7 @@ const COLUMNS: { title: string; links: { label: string; href: Href }[] }[] = [
   { title: 'Manage', links: [{ label: 'Settings', href: '/settings' }, { label: 'Admin key', href: '/settings' }] },
 ];
 
-function FooterLink({ label, onPress, active }: { label: string; onPress: () => void; active?: boolean }) {
+function FooterLink({ label, onPress, active }: { label: string; onPress: (e: GestureResponderEvent) => void; active?: boolean }) {
   const [hover, setHover] = useState(false);
   return (
     <Pressable
@@ -59,6 +59,12 @@ function Column({ title, links, collapsible }: (typeof COLUMNS)[number] & { coll
   );
 }
 
+/** Where a tap landed, so the new appearance can grow from it. */
+function pointOf(e: GestureResponderEvent) {
+  const { pageX, pageY } = e.nativeEvent ?? {};
+  return Number.isFinite(pageX) && Number.isFinite(pageY) ? { x: pageX, y: pageY } : undefined;
+}
+
 const CHOICES: { value: ThemeChoice; label: string }[] = [
   { value: 'system', label: 'Auto' },
   { value: 'light', label: 'Light' },
@@ -91,7 +97,7 @@ export function Footer() {
             {CHOICES.map((c, i) => (
               <View key={c.value} style={styles.appearanceItem}>
                 {i > 0 ? <Text style={styles.sep}>|</Text> : null}
-                <FooterLink label={c.label} active={choice === c.value} onPress={() => setChoice(c.value)} />
+                <FooterLink label={c.label} active={choice === c.value} onPress={(e) => setChoice(c.value, pointOf(e))} />
               </View>
             ))}
           </View>
