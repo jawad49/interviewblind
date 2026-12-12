@@ -84,6 +84,10 @@ ${variants}
 
 /* iOS tab bar: docked to the bottom edge, a single hairline on top, no rounded glass edge. */
 :root [data-glass][data-docked] {
+  /* Pinned to the screen itself, not the app container, so it stays at the bottom edge
+     when a phone browser shows or hides its toolbar. */
+  position: fixed;
+  bottom: 0;
   border-width: 0.5px 0 0 0;
   border-color: var(--c-divider);
   box-shadow: none;

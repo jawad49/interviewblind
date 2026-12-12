@@ -31,6 +31,10 @@ function apply(resolved: Resolved) {
 /** Global CSS the style system can't express. Installed once, before the first paint. */
 const GLOBAL_CSS = `
   ${themeCss()}
+  /* Phones: size the app to the live screen height (Android and iOS browsers grow and shrink
+     it as their toolbars hide), and keep the page itself from scrolling; content scrolls inside. */
+  html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
+  :root #root { height: 100vh; height: 100dvh; }
   html, body { background: var(--c-bg); -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; text-rendering: optimizeLegibility; }
   ::selection { background: var(--c-selection); }
   * { -webkit-tap-highlight-color: transparent; }
@@ -61,6 +65,11 @@ if (isWeb && !document.getElementById('ib-theme')) {
   const holder = document.createElement('div');
   holder.innerHTML = LIQUID_FILTER_SVG;
   if (holder.firstElementChild) document.body.appendChild(holder.firstElementChild);
+  // Let pages draw under the iPhone home indicator; the tab bar pads itself with the safe area.
+  const meta = document.querySelector('meta[name="viewport"]');
+  if (meta && !meta.getAttribute('content')?.includes('viewport-fit')) {
+    meta.setAttribute('content', `${meta.getAttribute('content')}, viewport-fit=cover`);
+  }
   // Paint the right theme from the very first frame.
   const c = readChoice();
   apply(c === 'system' ? (systemDark() ? 'dark' : 'light') : c);
