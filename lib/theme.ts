@@ -190,7 +190,7 @@ export function themeCss(): string {
 export const spacing = { xs: 4, sm: 8, md: 12, lg: 16, xl: 24, xxl: 32, xxxl: 48, section: 96 } as const;
 export const radius = { sm: 10, md: 14, lg: 18, xl: 28, pill: 980 } as const;
 export const font = { xs: 12, sm: 14, md: 17, lg: 21, xl: 28, xxl: 40 } as const;
-export const layout = { text: 980, wide: 1200, nav: 44, mobile: 734, tabBar: 64, tabBarGap: 12 } as const;
+export const layout = { text: 980, wide: 1200, nav: 44, mobile: 734, tabBar: 50, tabBarGap: 12 } as const;
 
 /** Glass materials, thinnest to thickest. Tints live in `colors` (glass*); blur radii are the same in both themes. */
 export const GLASS_BLUR = { thin: 12, regular: 20, thick: 30, chrome: 20, card: 20, button: 16 } as const;

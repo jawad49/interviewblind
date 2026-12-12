@@ -18,8 +18,14 @@ const TINT: Record<GlassVariant, string> = {
   button: 'var(--c-glassRegular)',
 };
 
+// Blur radii are written out per material: Safari ignores var() inside backdrop-filter.
+const filter = (px: number) => `-webkit-backdrop-filter: blur(${px}px) saturate(180%); backdrop-filter: blur(${px}px) saturate(180%);`;
 const variants = (Object.keys(GLASS_BLUR) as GlassVariant[])
-  .map((v) => `:root [data-glass="${v}"] { --g-bg: ${TINT[v]}; --g-blur: ${GLASS_BLUR[v]}px; }`)
+  .map(
+    (v) =>
+      `:root [data-glass="${v}"] { --g-bg: ${TINT[v]}; ${filter(GLASS_BLUR[v])} }\n` +
+      `:root [data-glass="${v}"][data-liquid] { -webkit-backdrop-filter: blur(${GLASS_BLUR[v]}px) saturate(180%); backdrop-filter: url(#ib-liquid-glass) blur(${GLASS_BLUR[v]}px) saturate(180%); }`,
+  )
   .join('\n');
 
 export const GLASS_CSS = `
@@ -28,8 +34,6 @@ ${variants}
 :root [data-glass] {
   isolation: isolate;
   background-color: var(--g-bg);
-  -webkit-backdrop-filter: blur(var(--g-blur)) saturate(180%);
-  backdrop-filter: blur(var(--g-blur)) saturate(180%);
   border: 0.5px solid var(--c-glassBorder);
   box-shadow: inset 0 1px 0 var(--c-glassHighlight), 0 0 0 0.5px var(--c-glassEdge), var(--shadow-glass);
   transition: background-color 0.3s ease, -webkit-backdrop-filter 0.3s ease, backdrop-filter 0.3s ease,
@@ -78,10 +82,11 @@ ${variants}
 :root [data-glass="chrome"][data-scrolled="true"] { --g-bg: var(--c-glassChromeScrolled); box-shadow: 0 0.5px 0 var(--c-divider); border-color: transparent; }
 :root [data-glass][data-floating] { will-change: transform; }
 
-/* Edge refraction where the browser can do it (Chromium); everyone else keeps the plain blur. */
-:root [data-glass][data-liquid] {
-  -webkit-backdrop-filter: blur(var(--g-blur)) saturate(180%);
-  backdrop-filter: url(#ib-liquid-glass) blur(var(--g-blur)) saturate(180%);
+/* iOS tab bar: docked to the bottom edge, a single hairline on top, no rounded glass edge. */
+:root [data-glass][data-docked] {
+  border-width: 0.5px 0 0 0;
+  border-color: var(--c-divider);
+  box-shadow: none;
 }
 
 /* Dimmed, slightly blurred backdrop behind dialogs. */

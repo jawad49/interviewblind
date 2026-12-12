@@ -10,7 +10,6 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated';
 import { useSession } from '../lib/session';
-import { springs } from '../lib/motion';
 import { usePageScrolled } from '../lib/scroll';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { GlassView } from './GlassView';
@@ -18,7 +17,6 @@ import { colors, layout, MIN_TOUCH, spacing, type } from '../lib/theme';
 import { originOf, useTheme } from '../lib/themeMode';
 import { Icon, type IconName } from './Icon';
 
-const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
 
 export const NAV_LINKS: { href: Href; label: string; match: (p: string) => boolean }[] = [
   { href: '/', label: 'Overview', match: (p) => p === '/' },
@@ -166,44 +164,43 @@ const TAB_ICONS: Record<string, IconName> = {
 };
 
 function Tab({ label, active, onPress }: { label: string; active: boolean; onPress: () => void }) {
-  const reduce = useReducedMotion();
-  const scale = useSharedValue(1);
-  const press = useAnimatedStyle(() => ({ transform: [{ scale: scale.get() }] }));
+  // iOS tab bar: filled glyph and label, blue when selected, grey otherwise. No bubble, no bounce.
   const tint = active ? colors.accent : colors.textMuted;
   return (
-    <AnimatedPressable
+    <Pressable
       onPress={onPress}
-      onPressIn={() => !reduce && scale.set(withSpring(0.9, springs.press))}
-      onPressOut={() => scale.set(withSpring(1, springs.press))}
       accessibilityRole="link"
       accessibilityLabel={label}
       accessibilityState={{ selected: active }}
-      style={[styles.tab, press]}
+      style={({ pressed }) => [styles.tab, { opacity: pressed ? 0.55 : 1 }]}
     >
-      <View style={[styles.tabPill, active && { backgroundColor: colors.primarySoft }]}>
-        <Icon name={TAB_ICONS[label] ?? 'home'} size={22} color={tint} strokeWidth={active ? 1.9 : 1.5} />
-      </View>
-      <Text style={[styles.tabText, { color: tint }, active && { fontWeight: '600' }]} numberOfLines={1}>
+      <Icon name={TAB_ICONS[label] ?? 'home'} size={26} color={tint} filled />
+      <Text style={[styles.tabText, { color: tint }]} numberOfLines={1}>
         {label}
       </Text>
-    </AnimatedPressable>
+    </Pressable>
   );
 }
 
-/** Phones: a floating, pill-shaped Liquid Glass tab bar 12px above the bottom edge. */
+/** Phones: the iOS tab bar, docked to the bottom edge on frosted glass with a hairline on top. */
 export function TabBar() {
   const { width } = useWindowDimensions();
   const pathname = usePathname();
   const insets = useSafeAreaInsets();
   if (width >= layout.mobile) return null;
   return (
-    <View style={[styles.tabWrap, { bottom: layout.tabBarGap + insets.bottom }]} pointerEvents="box-none">
-      <GlassView variant="chrome" data={{ floating: '', liquid: '' }} style={styles.tabBar} accessibilityRole="tablist">
+    <GlassView
+      variant="chrome"
+      data={{ docked: '', floating: '' }}
+      style={[styles.tabBar, { paddingBottom: insets.bottom }]}
+      accessibilityRole="tablist"
+    >
+      <View style={styles.tabRow}>
         {NAV_LINKS.map((l) => (
           <Tab key={l.label} label={l.label} active={l.match(pathname)} onPress={() => router.push(l.href)} />
         ))}
-      </GlassView>
-    </View>
+      </View>
+    </GlassView>
   );
 }
 
@@ -250,17 +247,8 @@ const styles = StyleSheet.create({
   adminDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: colors.success },
   adminText: { ...type.nav, fontWeight: '600', color: colors.successText },
   iconBtn: { width: MIN_TOUCH, height: MIN_TOUCH, alignItems: 'center', justifyContent: 'center' },
-  tabWrap: { position: 'absolute', left: layout.tabBarGap, right: layout.tabBarGap, alignItems: 'center', zIndex: 20 },
-  tabBar: {
-    flexDirection: 'row',
-    width: '100%',
-    maxWidth: 440,
-    height: layout.tabBar,
-    borderRadius: 24,
-    paddingHorizontal: spacing.xs + 2,
-    alignItems: 'center',
-  },
-  tab: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 2, minHeight: MIN_TOUCH + 12, zIndex: 1 },
-  tabPill: { paddingHorizontal: spacing.md + 2, paddingVertical: 3, borderRadius: 980 },
-  tabText: { ...type.nav, fontSize: 10, lineHeight: 12, letterSpacing: 0 },
+  tabBar: { position: 'absolute', left: 0, right: 0, bottom: 0, zIndex: 20, borderRadius: 0 },
+  tabRow: { flexDirection: 'row', height: layout.tabBar, paddingTop: 5 },
+  tab: { flex: 1, alignItems: 'center', justifyContent: 'flex-start', gap: 2, zIndex: 1 },
+  tabText: { ...type.nav, fontSize: 10, lineHeight: 12, fontWeight: '500', letterSpacing: 0.1 },
 });
