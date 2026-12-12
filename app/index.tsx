@@ -104,22 +104,25 @@ export default function Home() {
   const [editing, setEditing] = useState(false);
   const canEdit = !!adminKey && (jobs.data?.length ?? 0) > 0;
 
-  async function deleteJob(id: string, title: string) {
+  async function deleteJob(id: string, title: string, animateOut?: () => Promise<void>): Promise<boolean> {
     const ok = await confirmAsync(
       `Delete “${title}”?`,
       'The job, its candidates, interviewers, scores and report will be deleted for everyone. This can’t be undone.',
       'Delete job',
     );
-    if (!ok) return;
+    if (!ok) return false;
+    await animateOut?.();
     try {
       await removeJob.mutateAsync(id);
       if ((jobs.data?.length ?? 0) <= 1) setEditing(false);
+      return true;
     } catch (e) {
       if (e instanceof ApiError && e.status === 401) {
         notify('Admin key needed', 'The saved admin key is missing or incorrect. Check it in Settings.');
       } else {
         notify('Could not delete', e instanceof Error ? e.message : 'Unknown error');
       }
+      return false;
     }
   }
 
@@ -235,7 +238,7 @@ export default function Home() {
                     onPress={() => router.push(`/jobs/${job.id}`)}
                     accessibilityLabel={`Open job ${job.title}, ${job.stage}`}
                     right={<StagePill stage={job.stage} />}
-                    onDelete={editing && canEdit ? () => deleteJob(job.id, job.title) : undefined}
+                    onDelete={editing && canEdit ? (out) => deleteJob(job.id, job.title, out) : undefined}
                     deleteLabel={`Delete job ${job.title}`}
                   >
                     <Text style={styles.jobTitle} numberOfLines={1}>

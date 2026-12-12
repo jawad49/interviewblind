@@ -115,22 +115,25 @@ export default function JobDashboard() {
     }
   }
 
-  async function doRemoveCandidate(id: string, code: string) {
+  async function doRemoveCandidate(id: string, code: string, animateOut?: () => Promise<void>): Promise<boolean> {
     const ok = await confirmAsync(
       `Remove ${code}?`,
       'Their answers and every score given to them will be deleted. This can’t be undone.',
       'Remove',
     );
-    if (!ok) return;
+    if (!ok) return false;
+    await animateOut?.();
     try {
       await removeCandidate.mutateAsync(id);
       if (list.length <= 1) setEditing(false);
+      return true;
     } catch (e) {
       if (e instanceof ApiError && e.status === 401) {
         notify('Admin key needed', 'The saved admin key is missing or incorrect. Check it in Settings.');
       } else {
         notify('Could not remove', e instanceof Error ? e.message : 'Unknown error');
       }
+      return false;
     }
   }
 
@@ -276,7 +279,7 @@ export default function JobDashboard() {
                   first={i === 0}
                   onPress={() => router.push(`/jobs/${jobId}/evaluate/${c.id}`)}
                   accessibilityLabel={`${scored ? 'Edit scores for' : 'Score'} ${c.anonCode}`}
-                  onDelete={editing && canEdit ? () => doRemoveCandidate(c.id, c.anonCode) : undefined}
+                  onDelete={editing && canEdit ? (out) => doRemoveCandidate(c.id, c.anonCode, out) : undefined}
                   deleteLabel={`Remove ${c.anonCode}`}
                   right={
                     editing && canEdit ? null : narrow ? (

@@ -30,22 +30,25 @@ export default function Interviewers() {
   const [editing, setEditing] = useState(false);
   const deleting = editing && canRemove;
 
-  async function removeInterviewer(id: string, who: string) {
+  async function removeInterviewer(id: string, who: string, animateOut?: () => Promise<void>): Promise<boolean> {
     const ok = await confirmAsync(
       `Remove ${who}?`,
       `${who} and every score they gave for this job will be deleted. This can’t be undone.`,
       'Remove',
     );
-    if (!ok) return;
+    if (!ok) return false;
+    await animateOut?.();
     try {
       await remove.mutateAsync(id);
       if (id === meId) setInterviewerId(jobId, null);
+      return true;
     } catch (e) {
       if (e instanceof ApiError && e.status === 401) {
         notify('Admin key needed', 'The saved admin key is missing or incorrect. Check it in Settings.');
       } else {
         notify('Could not remove', e instanceof Error ? e.message : 'Unknown error');
       }
+      return false;
     }
   }
 
@@ -92,7 +95,7 @@ export default function Interviewers() {
               <Row
                 key={i.id}
                 first={idx === 0}
-                onDelete={deleting ? () => removeInterviewer(i.id, i.name) : undefined}
+                onDelete={deleting ? (out) => removeInterviewer(i.id, i.name, out) : undefined}
                 deleteLabel={`Remove ${i.name}`}
                 right={
                   deleting ? null : i.id === meId ? (
