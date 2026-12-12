@@ -74,7 +74,7 @@ const styles = StyleSheet.create({
   selected: { fontSize: font.sm, color: colors.text },
   hint: { fontSize: font.sm, color: colors.textMuted },
   bold: { fontWeight: '700' },
-  toggle: { minHeight: 32, justifyContent: 'center', alignSelf: 'flex-start' },
+  toggle: { minHeight: MIN_TOUCH, justifyContent: 'center', alignSelf: 'flex-start' },
   link: { fontSize: font.sm, color: colors.primary, fontWeight: '600' },
   level: { fontSize: font.sm, color: colors.textMuted },
 });
