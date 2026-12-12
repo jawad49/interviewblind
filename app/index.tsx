@@ -1,12 +1,11 @@
 import { router } from 'expo-router';
 import { useState, type ReactNode } from 'react';
-import { Platform, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { StagePill } from '../components/Badge';
 import { Button } from '../components/Button';
 import { Card } from '../components/Card';
 import { Footer } from '../components/Footer';
 import { Glow } from '../components/Glow';
-import { dataProps } from '../lib/glass';
 import { useScrollReporter } from '../lib/scroll';
 import { Group, Row } from '../components/List';
 import { ProgressBar } from '../components/ProgressBar';
@@ -35,31 +34,26 @@ const EXAMPLE = [
 /** A full-width band with centred content, like a section of apple.com. */
 function Section({
   children,
-  alt,
   narrow,
-  glow,
+  bare,
   top,
 }: {
   children: ReactNode;
-  alt?: boolean;
   narrow: boolean;
-  /** Soft colour blobs behind the section, for the glass on top to pick up. */
-  glow?: 'hero' | 'section';
+  /** Transparent, so a shared glow behind several sections shows through without seams. */
+  bare?: boolean;
   /** First section: leave room for the floating header. */
   top?: boolean;
 }) {
   return (
     <View
-      {...(alt ? dataProps({ band: 'alt' }) : {})}
       style={[
         styles.section,
-        // Web: the alt band's colour comes from CSS, fading in and out so sections meet without a seam.
-        { backgroundColor: alt && Platform.OS === 'web' ? undefined : alt ? colors.surfaceAlt : colors.surface },
+        !bare && { backgroundColor: colors.surface },
         narrow && styles.sectionNarrow,
         top && { paddingTop: (narrow ? spacing.xxxl + 16 : spacing.section) + layout.nav },
       ]}
     >
-      {glow ? <Glow preset={glow} /> : null}
       <View style={styles.sectionInner}>{children}</View>
     </View>
   );
@@ -157,8 +151,11 @@ export default function Home() {
       style={{ backgroundColor: colors.surface }}
       contentContainerStyle={[{ flexGrow: 1 }, narrow && { paddingBottom: layout.tabBar + layout.tabBarGap * 2 }]}
     >
+      {/* Hero and How it works share one continuous glow, so there is no line between them. */}
+      <View style={styles.story}>
+        <Glow preset="story" fade="bottom" />
       {/* Hero */}
-      <Section narrow={narrow} glow="hero" top>
+      <Section narrow={narrow} bare top>
         <Appear style={styles.center}>
           <Text style={styles.eyebrow}>Fair hiring, by design</Text>
           <Text style={narrow ? styles.heroSmall : styles.hero} accessibilityRole="header">
@@ -181,7 +178,7 @@ export default function Home() {
       </Section>
 
       {/* How it works */}
-      <Section alt narrow={narrow} glow="section">
+      <Section narrow={narrow} bare>
         <Appear style={styles.center}>
           <Text style={[styles.sectionTitle, narrow && styles.sectionTitleNarrow]} accessibilityRole="header">
             How it works.
@@ -201,6 +198,7 @@ export default function Home() {
           ))}
         </View>
       </Section>
+      </View>
 
       {/* Jobs */}
       <Section narrow={narrow}>
@@ -261,7 +259,8 @@ export default function Home() {
 }
 
 const styles = StyleSheet.create({
-  section: { paddingVertical: spacing.section, paddingHorizontal: spacing.xxl, overflow: 'hidden' },
+  story: { backgroundColor: colors.surface, overflow: 'hidden' },
+  section: { paddingVertical: spacing.section, paddingHorizontal: spacing.xxl },
   sectionNarrow: { paddingVertical: spacing.xxxl + 16, paddingHorizontal: spacing.lg + 4 },
   sectionInner: { width: '100%', maxWidth: layout.wide, alignSelf: 'center', alignItems: 'center', gap: spacing.xl, zIndex: 1 },
   center: { alignItems: 'center', gap: spacing.md, maxWidth: layout.text },

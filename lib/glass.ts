@@ -91,17 +91,16 @@ ${variants}
   backdrop-filter: blur(6px);
 }
 
-/* Alternate section band: blends into the neighbouring sections instead of meeting them at an edge. */
-:root [data-band="alt"] {
-  background: linear-gradient(to bottom, var(--c-surface) 0%, var(--c-surfaceAlt) 25%, var(--c-surfaceAlt) 75%, var(--c-surface) 100%);
-}
-
 /* Soft colour glow behind sections, so the glass has something to show.
    The layer fades out toward its top and bottom, so a glow never stops at a hard line
    where one section meets the next. */
-:root [data-glow] {
+:root [data-glow="both"] {
   -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 22%, #000 70%, transparent 100%);
   mask-image: linear-gradient(to bottom, transparent 0%, #000 22%, #000 70%, transparent 100%);
+}
+:root [data-glow="bottom"] {
+  -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 82%, transparent 100%);
+  mask-image: linear-gradient(to bottom, #000 0%, #000 82%, transparent 100%);
 }
 :root [data-blob] {
   position: absolute;

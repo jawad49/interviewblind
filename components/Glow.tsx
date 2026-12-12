@@ -11,7 +11,17 @@ interface Blob {
   y: number;
 }
 
-const PRESETS: Record<'hero' | 'section' | 'page', Blob[]> = {
+const PRESETS: Record<'hero' | 'section' | 'page' | 'story', Blob[]> = {
+  // A tall run of sections (Home hero + How it works): colour all the way down.
+  story: [
+    { tone: 'blue', size: 640, x: 0.2, y: 0.14 },
+    { tone: 'purple', size: 560, x: 0.82, y: 0.12 },
+    { tone: 'pink', size: 480, x: 0.62, y: 0.36 },
+    { tone: 'teal', size: 520, x: 0.12, y: 0.5 },
+    { tone: 'blue', size: 460, x: 0.45, y: 0.62 },
+    { tone: 'purple', size: 600, x: 0.86, y: 0.72 },
+    { tone: 'teal', size: 520, x: 0.25, y: 0.9 },
+  ],
   hero: [
     { tone: 'blue', size: 620, x: 0.22, y: 0.32 },
     { tone: 'purple', size: 520, x: 0.8, y: 0.25 },
@@ -34,9 +44,9 @@ const PRESETS: Record<'hero' | 'section' | 'page', Blob[]> = {
  * section. Purely decorative: hidden from assistive tech and from touches,
  * and switched off for reduced transparency.
  */
-export function Glow({ preset = 'hero' }: { preset?: keyof typeof PRESETS }) {
+export function Glow({ preset = 'hero', fade = 'both' }: { preset?: keyof typeof PRESETS; fade?: 'both' | 'bottom' }) {
   return (
-    <View {...dataProps({ glow: '' })} style={styles.layer} pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+    <View {...dataProps({ glow: fade })} style={styles.layer} pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
       {PRESETS[preset].map((b, i) => (
         <View
           key={i}
