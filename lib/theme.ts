@@ -78,7 +78,7 @@ const LIGHT = {
   lightPink: 'rgba(255, 55, 95, 0.12)',
   lightTeal: 'rgba(100, 210, 255, 0.18)',
   // content panes: thinner than the header bar, so light behind them shows through
-  glassPane: 'rgba(255, 255, 255, 0.6)',
+  glassPane: 'rgba(255, 255, 255, 0.74)',
   dim: 'rgba(0, 0, 0, 0.3)',
 } as const;
 
@@ -144,7 +144,7 @@ const DARK: Record<ColorName, string> = {
   lightPurple: 'rgba(191, 90, 242, 0.36)',
   lightPink: 'rgba(255, 55, 95, 0.30)',
   lightTeal: 'rgba(100, 210, 255, 0.26)',
-  glassPane: 'rgba(28, 28, 30, 0.55)',
+  glassPane: 'rgba(28, 28, 30, 0.72)',
   glassSolid: '#1D1D1F',
   dim: 'rgba(0, 0, 0, 0.45)',
 };
