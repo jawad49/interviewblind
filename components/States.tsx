@@ -1,13 +1,15 @@
 import type { ReactNode } from 'react';
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 import { Appear } from '../lib/motion';
+import { useRawColor } from '../lib/themeMode';
 import { colors, spacing, type } from '../lib/theme';
 import { Button } from './Button';
 
 export function Loading({ label = 'Loading…' }: { label?: string }) {
+  const spinner = useRawColor('textMuted');
   return (
     <View style={styles.center} accessibilityRole="progressbar" accessibilityLabel={label}>
-      <ActivityIndicator color={colors.textMuted} />
+      <ActivityIndicator color={spinner} />
       <Text style={styles.muted}>{label}</Text>
     </View>
   );

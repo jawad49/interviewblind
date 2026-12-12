@@ -19,15 +19,23 @@ export function Card({ children, style, onPress, accessibilityLabel }: Props) {
   const [hover, setHover] = useState(false);
   const scale = useSharedValue(1);
   const animated = useAnimatedStyle(() => ({ transform: [{ scale: scale.get() }] }));
+  const hoverIn = () => {
+    setHover(true);
+    if (!reduce) scale.set(withSpring(1.02, springs.snappy));
+  };
+  const hoverOut = () => {
+    setHover(false);
+    scale.set(withSpring(1, springs.snappy));
+  };
 
   if (!onPress) return <View style={[styles.card, style]}>{children}</View>;
   return (
     <AnimatedPressable
       onPress={onPress}
-      onPressIn={() => !reduce && scale.set(withSpring(0.985, springs.press))}
-      onPressOut={() => scale.set(withSpring(1, springs.press))}
-      onHoverIn={() => setHover(true)}
-      onHoverOut={() => setHover(false)}
+      onPressIn={() => !reduce && scale.set(withSpring(0.98, springs.press))}
+      onPressOut={() => scale.set(withSpring(hover ? 1.02 : 1, springs.press))}
+      onHoverIn={hoverIn}
+      onHoverOut={hoverOut}
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel}
       style={[styles.card, hover && shadowRaised, style, animated]}
@@ -43,7 +51,7 @@ const styles = StyleSheet.create({
     borderRadius: radius.lg,
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: colors.border,
-    padding: spacing.xl - 4,
+    padding: spacing.xl,
     gap: spacing.sm,
     ...shadow,
   },

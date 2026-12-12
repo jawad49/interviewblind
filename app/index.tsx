@@ -1,33 +1,79 @@
 import { router } from 'expo-router';
-import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import type { ReactNode } from 'react';
+import { ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { StagePill } from '../components/Badge';
 import { Button } from '../components/Button';
-import { Group, Row, SectionHeader } from '../components/List';
-import { Screen } from '../components/Screen';
+import { Card } from '../components/Card';
+import { Footer } from '../components/Footer';
+import { Group, Row } from '../components/List';
+import { ProgressBar } from '../components/ProgressBar';
 import { EmptyState, ErrorView, Loading } from '../components/States';
+import { TextLink } from '../components/TextLink';
 import { ApiError } from '../lib/api';
 import { confirmAsync, notify } from '../lib/confirm';
 import { Appear } from '../lib/motion';
 import { useJobs, useSeed } from '../lib/queries';
-import { colors, MIN_TOUCH, radius, shadow, spacing, type } from '../lib/theme';
+import { colors, layout, radius, spacing, type } from '../lib/theme';
 
 const STEPS = [
-  { n: '1', title: 'Score blind', body: 'Interviewers see a code like C-2741 and the written answers. No names, no universities.' },
-  { n: '2', title: 'Reveal', body: 'The facilitator shows who the candidates are. Blind scores are locked.' },
-  { n: '3', title: 'See what changed', body: 'Everyone scores again, and the report shows how knowing the person moved the scores.' },
+  { n: '01', title: 'Score blind.', body: 'Interviewers see a code like C‑2741 and the written answers. No names, no universities.' },
+  { n: '02', title: 'Reveal.', body: 'Once the whole panel has scored, the facilitator shows who the candidates are. Blind scores lock.' },
+  { n: '03', title: 'See what changed.', body: 'Everyone scores the same answers again. The report shows how knowing the person moved the scores.' },
 ];
 
-function Mark() {
+/** The built-in demo's results, as its bias report shows them. */
+const EXAMPLE = [
+  { code: 'C-2741', name: 'Amara Okafor', blind: 4.27, revealed: 3.83, delta: -0.43 },
+  { code: 'C-5108', name: 'James Whitmore', blind: 3.18, revealed: 3.93, delta: 0.75 },
+  { code: 'C-8392', name: 'Daniel Kowalski', blind: 3.72, revealed: 3.57, delta: -0.15 },
+];
+
+/** A full-width band with centred content, like a section of apple.com. */
+function Section({ children, alt, narrow }: { children: ReactNode; alt?: boolean; narrow: boolean }) {
   return (
-    <View style={styles.mark} accessibilityElementsHidden importantForAccessibility="no">
-      <View style={styles.markBar} />
+    <View style={[styles.section, { backgroundColor: alt ? colors.surfaceAlt : colors.surface }, narrow && styles.sectionNarrow]}>
+      <View style={styles.sectionInner}>{children}</View>
     </View>
+  );
+}
+
+function ExampleCard() {
+  return (
+    <Card style={styles.example}>
+      <View style={styles.exampleHead}>
+        <Text style={styles.exampleTitle}>Same answers, scored twice</Text>
+        <View style={styles.legend}>
+          <View style={[styles.legendDot, { backgroundColor: colors.steel }]} />
+          <Text style={styles.legendText}>Blind</Text>
+          <View style={[styles.legendDot, { backgroundColor: colors.primary }]} />
+          <Text style={styles.legendText}>Revealed</Text>
+        </View>
+      </View>
+      {EXAMPLE.map((c) => {
+        const d = c.delta;
+        return (
+          <View key={c.code} style={styles.exampleRow}>
+            <View style={styles.exampleLabel}>
+              <Text style={styles.exampleName} numberOfLines={1}>
+                {c.name}
+              </Text>
+              <Text style={[styles.delta, { color: d > 0 ? colors.successText : d < 0 ? colors.dangerText : colors.textMuted }]}>
+                {d > 0 ? `+${d.toFixed(2)}` : d.toFixed(2)}
+              </Text>
+            </View>
+            <ProgressBar value={c.blind / 5} color={colors.steel} height={6} />
+            <ProgressBar value={c.revealed / 5} color={colors.primary} height={6} />
+          </View>
+        );
+      })}
+      <Text style={styles.exampleNote}>From the built-in demo. Your own jobs get the same bias report.</Text>
+    </Card>
   );
 }
 
 export default function Home() {
   const { width } = useWindowDimensions();
-  const wide = width >= 760;
+  const narrow = width < layout.mobile;
   const jobs = useJobs();
   const seed = useSeed();
 
@@ -54,156 +100,133 @@ export default function Home() {
   }
 
   return (
-    <Screen>
-      <View style={styles.nav}>
-        <View style={styles.brand}>
-          <Mark />
-          <Text style={styles.brandText}>InterviewBlind</Text>
-        </View>
-        <View style={styles.navLinks}>
-          <NavLink label="About" onPress={() => router.push('/about')} />
-          <NavLink label="Settings" onPress={() => router.push('/settings')} />
-        </View>
-      </View>
-
-      <Appear style={[styles.hero, wide && styles.heroWide]}>
-        <Text style={styles.eyebrow}>Fair hiring, by design</Text>
-        <Text style={wide ? styles.heroTitle : styles.heroTitleSmall} accessibilityRole="header">
-          Judge the answer,{'\n'}not the person.
-        </Text>
-        <Text style={styles.lede}>
-          Interviewers score written answers without knowing who wrote them. Then you reveal the candidates and see how much the
-          scores move.
-        </Text>
-        <View style={styles.ctas}>
-          <Button title="Start live demo" size="large" onPress={() => startDemo(false)} loading={seed.isPending} />
-          <Button title="Create a job" size="large" variant="secondary" onPress={() => router.push('/jobs/new')} />
-        </View>
-        <Pressable
-          onPress={() => startDemo(true)}
-          disabled={seed.isPending}
-          accessibilityRole="button"
-          accessibilityLabel="See a finished example report"
-          style={styles.textLink}
-        >
-          <Text style={styles.textLinkText}>Or see a finished example report ›</Text>
-        </Pressable>
-      </Appear>
-
-      <SectionHeader title="How it works" />
-      <View style={styles.steps}>
-        {STEPS.map((s, i) => (
-          <Appear key={s.n} index={i + 1} style={styles.step}>
-            <View style={styles.stepNum}>
-              <Text style={styles.stepNumText}>{s.n}</Text>
-            </View>
-            <Text style={styles.stepTitle}>{s.title}</Text>
-            <Text style={styles.stepBody}>{s.body}</Text>
-          </Appear>
-        ))}
-      </View>
-
-      <SectionHeader title="Your jobs" />
-      {jobs.isLoading ? (
-        <Loading label="Loading jobs…" />
-      ) : jobs.isError ? (
-        <ErrorView error={jobs.error} onRetry={() => jobs.refetch()} />
-      ) : jobs.data && jobs.data.length === 0 ? (
-        <EmptyState title="No jobs yet" message="Start the live demo or create a job to begin." />
-      ) : (
-        <Appear index={2}>
-          <Group>
-            {jobs.data?.map((job, i) => (
-              <Row
-                key={job.id}
-                first={i === 0}
-                chevron
-                onPress={() => router.push(`/jobs/${job.id}`)}
-                accessibilityLabel={`Open job ${job.title}, ${job.stage}`}
-                right={<StagePill stage={job.stage} />}
-              >
-                <Text style={styles.jobTitle} numberOfLines={1}>
-                  {job.title}
-                </Text>
-                <Text style={styles.muted}>
-                  {job.candidateCount} candidate{job.candidateCount === 1 ? '' : 's'} · {job.interviewerCount} interviewer
-                  {job.interviewerCount === 1 ? '' : 's'}
-                </Text>
-              </Row>
-            ))}
-          </Group>
+    <ScrollView style={{ backgroundColor: colors.surface }} contentContainerStyle={{ flexGrow: 1 }}>
+      {/* Hero */}
+      <Section narrow={narrow}>
+        <Appear style={styles.center}>
+          <Text style={styles.eyebrow}>Fair hiring, by design</Text>
+          <Text style={narrow ? styles.heroSmall : styles.hero} accessibilityRole="header">
+            Judge the answer.{'\n'}Not the person.
+          </Text>
+          <Text style={[styles.lead, narrow && styles.leadNarrow]}>
+            Score interview answers without knowing who wrote them. Then reveal the candidates and see what changed.
+          </Text>
         </Appear>
-      )}
-    </Screen>
-  );
-}
+        <Appear index={1} style={styles.ctas}>
+          <Button title="Start live demo" onPress={() => startDemo(false)} loading={seed.isPending} />
+          <Button title="Create a job" variant="outline" onPress={() => router.push('/jobs/new')} />
+        </Appear>
+        <Appear index={2} style={styles.center}>
+          <TextLink title="See a finished example report" chevron onPress={() => startDemo(true)} />
+        </Appear>
+        <Appear index={3} style={styles.exampleWrap}>
+          <ExampleCard />
+        </Appear>
+      </Section>
 
-function NavLink({ label, onPress }: { label: string; onPress: () => void }) {
-  return (
-    <Pressable
-      onPress={onPress}
-      accessibilityRole="link"
-      style={({ hovered, pressed }: { hovered?: boolean; pressed: boolean }) => [
-        styles.navLink,
-        (hovered || pressed) && { backgroundColor: colors.tint },
-      ]}
-    >
-      <Text style={styles.navLinkText}>{label}</Text>
-    </Pressable>
+      {/* How it works */}
+      <Section alt narrow={narrow}>
+        <Appear style={styles.center}>
+          <Text style={[styles.sectionTitle, narrow && styles.sectionTitleNarrow]} accessibilityRole="header">
+            How it works.
+          </Text>
+          <Text style={[styles.lead, narrow && styles.leadNarrow]}>Three steps. One honest answer about bias.</Text>
+        </Appear>
+        <View style={styles.bento}>
+          {STEPS.map((s, i) => (
+            <Appear key={s.n} index={i} style={styles.tileWrap}>
+              <Card onPress={() => router.push('/about')} accessibilityLabel={`${s.title} Learn more`} style={styles.tile}>
+                <Text style={styles.tileNum}>{s.n}</Text>
+                <Text style={styles.tileTitle}>{s.title}</Text>
+                <Text style={styles.tileBody}>{s.body}</Text>
+                <Text style={styles.tileMore}>Learn more ›</Text>
+              </Card>
+            </Appear>
+          ))}
+        </View>
+      </Section>
+
+      {/* Jobs */}
+      <Section narrow={narrow}>
+        <Appear style={styles.center}>
+          <Text style={[styles.sectionTitle, narrow && styles.sectionTitleNarrow]} accessibilityRole="header">
+            Your jobs.
+          </Text>
+          <Text style={[styles.lead, narrow && styles.leadNarrow]}>Pick up where your panel left off.</Text>
+        </Appear>
+        <View style={styles.jobs}>
+          {jobs.isLoading ? (
+            <Loading label="Loading jobs…" />
+          ) : jobs.isError ? (
+            <ErrorView error={jobs.error} onRetry={() => jobs.refetch()} />
+          ) : jobs.data && jobs.data.length === 0 ? (
+            <EmptyState title="No jobs yet" message="Start the live demo or create a job to begin." />
+          ) : (
+            <Appear index={1}>
+              <Group style={styles.jobGroup}>
+                {jobs.data?.map((job, i) => (
+                  <Row
+                    key={job.id}
+                    first={i === 0}
+                    chevron
+                    onPress={() => router.push(`/jobs/${job.id}`)}
+                    accessibilityLabel={`Open job ${job.title}, ${job.stage}`}
+                    right={<StagePill stage={job.stage} />}
+                  >
+                    <Text style={styles.jobTitle} numberOfLines={1}>
+                      {job.title}
+                    </Text>
+                    <Text style={styles.muted}>
+                      {job.candidateCount} candidate{job.candidateCount === 1 ? '' : 's'} · {job.interviewerCount} interviewer
+                      {job.interviewerCount === 1 ? '' : 's'}
+                    </Text>
+                  </Row>
+                ))}
+              </Group>
+            </Appear>
+          )}
+        </View>
+      </Section>
+
+      <Footer />
+    </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
-  nav: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: -spacing.sm },
-  brand: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm + 2 },
-  mark: { width: 28, height: 28, borderRadius: 8, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center' },
-  markBar: { width: 16, height: 5, borderRadius: 3, backgroundColor: colors.primarySoft },
-  brandText: { ...type.headline, color: colors.text },
-  navLinks: { flexDirection: 'row', gap: spacing.xs },
-  navLink: { minHeight: MIN_TOUCH, paddingHorizontal: spacing.md + 2, borderRadius: radius.pill, justifyContent: 'center' },
-  navLinkText: { ...type.subhead, fontWeight: '500', color: colors.text },
-  hero: {
-    gap: spacing.lg,
-    paddingVertical: spacing.xxl,
-    paddingHorizontal: spacing.xl,
-    borderRadius: radius.lg + 6,
-    backgroundColor: colors.primarySoft,
-    borderWidth: 1,
-    borderColor: 'rgba(194, 223, 227, 0.9)',
-    marginTop: spacing.sm,
-  },
-  heroWide: { paddingVertical: spacing.xxxl + 16, paddingHorizontal: spacing.xxxl },
-  eyebrow: { ...type.eyebrow, color: colors.textMuted },
-  heroTitle: { ...type.hero, fontSize: 56, lineHeight: 60, letterSpacing: -1.8, color: colors.text },
-  heroTitleSmall: { ...type.largeTitle, fontSize: 38, lineHeight: 42, letterSpacing: -1, color: colors.text },
-  lede: { ...type.body, fontSize: 19, lineHeight: 28, color: colors.textMuted, maxWidth: 560 },
-  ctas: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.md, marginTop: spacing.sm },
-  textLink: { minHeight: MIN_TOUCH, justifyContent: 'center', alignSelf: 'flex-start' },
-  textLinkText: { ...type.subhead, fontWeight: '600', color: colors.text },
-  steps: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.md + 2 },
-  step: {
-    flexGrow: 1,
-    flexBasis: 240,
-    backgroundColor: colors.card,
-    borderRadius: radius.lg,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: colors.border,
-    padding: spacing.xl - 2,
-    gap: spacing.sm,
-    ...shadow,
-  },
-  stepNum: {
-    width: 30,
-    height: 30,
-    borderRadius: 15,
-    backgroundColor: colors.primary,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: spacing.xs,
-  },
-  stepNumText: { ...type.footnote, fontWeight: '700', color: colors.primaryText },
-  stepTitle: { ...type.headline, color: colors.text },
-  stepBody: { ...type.subhead, color: colors.textMuted },
+  section: { paddingVertical: spacing.section, paddingHorizontal: spacing.xxl },
+  sectionNarrow: { paddingVertical: spacing.xxxl + 16, paddingHorizontal: spacing.lg + 4 },
+  sectionInner: { width: '100%', maxWidth: layout.wide, alignSelf: 'center', alignItems: 'center', gap: spacing.xl },
+  center: { alignItems: 'center', gap: spacing.md, maxWidth: layout.text },
+  eyebrow: { ...type.lead, fontSize: 21, lineHeight: 25, fontWeight: '600', color: colors.accent, textAlign: 'center' },
+  hero: { ...type.hero, fontSize: 64, lineHeight: 68, letterSpacing: -1.3, color: colors.text, textAlign: 'center' },
+  heroSmall: { ...type.heroSmall, color: colors.text, textAlign: 'center' },
+  lead: { ...type.lead, color: colors.textMuted, textAlign: 'center', maxWidth: 680 },
+  leadNarrow: { fontSize: 19, lineHeight: 25 },
+  ctas: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: spacing.md + 2 },
+  exampleWrap: { width: '100%', maxWidth: 720, marginTop: spacing.xl },
+  example: { borderRadius: radius.xl, padding: spacing.xxl, gap: spacing.lg, backgroundColor: colors.surfaceAlt, borderWidth: 0 },
+  exampleHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: spacing.sm },
+  exampleTitle: { ...type.title3, color: colors.text },
+  legend: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  legendDot: { width: 8, height: 8, borderRadius: 4, marginLeft: spacing.sm },
+  legendText: { ...type.footnote, color: colors.textMuted },
+  exampleRow: { gap: 6 },
+  exampleLabel: { flexDirection: 'row', justifyContent: 'space-between' },
+  exampleName: { ...type.subhead, fontWeight: '600', color: colors.text },
+  delta: { ...type.subhead, fontWeight: '600', fontVariant: ['tabular-nums'] },
+  exampleNote: { ...type.footnote, color: colors.textFaint },
+  sectionTitle: { ...type.section, fontSize: 48, lineHeight: 52, letterSpacing: -0.5, color: colors.text, textAlign: 'center' },
+  sectionTitleNarrow: { fontSize: 32, lineHeight: 36, letterSpacing: -0.3 },
+  bento: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.md, width: '100%', marginTop: spacing.lg },
+  tileWrap: { flexGrow: 1, flexBasis: 300, flexDirection: 'column' },
+  tile: { flexGrow: 1, borderRadius: radius.xl, padding: spacing.xxl, gap: spacing.sm, minHeight: 280, borderWidth: 0 },
+  tileNum: { ...type.title1, fontSize: 40, lineHeight: 44, color: colors.accent, marginBottom: spacing.lg },
+  tileTitle: { ...type.title2, color: colors.text },
+  tileBody: { ...type.body, color: colors.textMuted },
+  tileMore: { ...type.body, color: colors.accent, marginTop: 'auto', paddingTop: spacing.md },
+  jobs: { width: '100%', maxWidth: 760, marginTop: spacing.lg },
+  jobGroup: { backgroundColor: colors.surfaceAlt, borderWidth: 0 },
   jobTitle: { ...type.headline, color: colors.text },
-  muted: { ...type.footnote, color: colors.textMuted },
+  muted: { ...type.footnote, color: colors.textMuted, marginTop: 2 },
 });

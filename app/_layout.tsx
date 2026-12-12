@@ -1,29 +1,15 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { useEffect, useState } from 'react';
-import { Platform } from 'react-native';
+import { useState } from 'react';
+import { View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { SessionProvider } from '../lib/session';
-import { colors, palette } from '../lib/theme';
-
-/** Web-only polish the style system can't express: font smoothing and selection colour. */
-function useWebPolish() {
-  useEffect(() => {
-    if (Platform.OS !== 'web' || typeof document === 'undefined') return;
-    const el = document.createElement('style');
-    el.textContent = `
-      html, body { background: ${colors.bg}; -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; text-rendering: optimizeLegibility; }
-      ::selection { background: ${palette.mist}; color: ${palette.ink}; }
-      * { -webkit-tap-highlight-color: transparent; }
-    `;
-    document.head.appendChild(el);
-    return () => el.remove();
-  }, []);
-}
+import { GlobalNav } from '../components/GlobalNav';
+import { colors } from '../lib/theme';
+import { ThemeProvider, useTheme } from '../lib/themeMode';
 
 export default function RootLayout() {
-  useWebPolish();
   // created once per app instance
   const [queryClient] = useState(
     () => new QueryClient({ defaultOptions: { queries: { staleTime: 5000, retry: 1 } } }),
@@ -32,29 +18,34 @@ export default function RootLayout() {
     <SafeAreaProvider>
       <QueryClientProvider client={queryClient}>
         <SessionProvider>
-          <StatusBar style="dark" />
-          <Stack
-            screenOptions={{
-              headerStyle: { backgroundColor: colors.bg },
-              headerShadowVisible: false,
-              headerTintColor: colors.text,
-              headerTitleStyle: { color: colors.text, fontWeight: '600', fontSize: 17 },
-              contentStyle: { backgroundColor: colors.bg },
-            }}
-          >
-            <Stack.Screen name="index" options={{ title: 'InterviewBlind', headerShown: false }} />
-            <Stack.Screen name="settings" options={{ title: 'Settings' }} />
-            <Stack.Screen name="about" options={{ title: 'About' }} />
-            <Stack.Screen name="jobs/new" options={{ title: 'New job' }} />
-            <Stack.Screen name="jobs/[jobId]/index" options={{ title: 'Job' }} />
-            <Stack.Screen name="jobs/[jobId]/interviewers" options={{ title: 'Interviewers' }} />
-            <Stack.Screen name="jobs/[jobId]/candidates/new" options={{ title: 'Add candidate' }} />
-            <Stack.Screen name="jobs/[jobId]/compare" options={{ title: 'Compare scores' }} />
-            <Stack.Screen name="jobs/[jobId]/report" options={{ title: 'Bias report' }} />
-            <Stack.Screen name="jobs/[jobId]/evaluate/[candidateId]" options={{ title: 'Score' }} />
-          </Stack>
+          <ThemeProvider>
+            <Shell />
+          </ThemeProvider>
         </SessionProvider>
       </QueryClientProvider>
     </SafeAreaProvider>
+  );
+}
+
+/** Global nav on top; each page draws its own large title and back link, apple.com-style. */
+function Shell() {
+  const { resolved } = useTheme();
+  return (
+    <View style={{ flex: 1, backgroundColor: colors.bg }}>
+      <StatusBar style={resolved === 'dark' ? 'light' : 'dark'} />
+      <GlobalNav />
+      <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bg } }}>
+        <Stack.Screen name="index" options={{ title: 'InterviewBlind' }} />
+        <Stack.Screen name="settings" options={{ title: 'Settings' }} />
+        <Stack.Screen name="about" options={{ title: 'How it works' }} />
+        <Stack.Screen name="jobs/new" options={{ title: 'New job' }} />
+        <Stack.Screen name="jobs/[jobId]/index" options={{ title: 'Job' }} />
+        <Stack.Screen name="jobs/[jobId]/interviewers" options={{ title: 'Interviewers' }} />
+        <Stack.Screen name="jobs/[jobId]/candidates/new" options={{ title: 'Add candidate' }} />
+        <Stack.Screen name="jobs/[jobId]/compare" options={{ title: 'Compare scores' }} />
+        <Stack.Screen name="jobs/[jobId]/report" options={{ title: 'Bias report' }} />
+        <Stack.Screen name="jobs/[jobId]/evaluate/[candidateId]" options={{ title: 'Score' }} />
+      </Stack>
+    </View>
   );
 }

@@ -1,5 +1,5 @@
-import { useEffect, type ReactNode } from 'react';
-import type { StyleProp, ViewStyle } from 'react-native';
+import { useEffect, useId, useState, type ReactNode } from 'react';
+import { Platform, type StyleProp, type ViewStyle } from 'react-native';
 import Animated, {
   useAnimatedStyle,
   useReducedMotion,
@@ -17,11 +17,16 @@ import Animated, {
 export const springs = {
   press: { duration: 220, dampingRatio: 1 },
   snappy: { duration: 350, dampingRatio: 1 },
-  gentle: { duration: 600, dampingRatio: 1 },
+  gentle: { duration: 700, dampingRatio: 1 },
   slide: { duration: 380, dampingRatio: 1 },
 } as const;
 
-/** Fades content up into place on mount. Stagger with `index`. */
+const canObserve = Platform.OS === 'web' && typeof window !== 'undefined' && 'IntersectionObserver' in window;
+
+/**
+ * Fades content up into place when it scrolls into view (on mount on native).
+ * Stagger siblings with `index`. Reduced motion gets a short fade only.
+ */
 export function Appear({
   children,
   index = 0,
@@ -32,14 +37,40 @@ export function Appear({
   style?: StyleProp<ViewStyle>;
 }) {
   const reduce = useReducedMotion();
+  const id = useId();
+  const [seen, setSeen] = useState(!canObserve);
   const p = useSharedValue(0);
+
   useEffect(() => {
-    const delay = Math.min(index, 8) * 50;
+    if (seen || !canObserve) return;
+    const el = document.getElementById(id);
+    if (!el) return;
+    const io = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((e) => e.isIntersecting)) {
+          setSeen(true);
+          io.disconnect();
+        }
+      },
+      { rootMargin: '0px 0px -6% 0px' },
+    );
+    io.observe(el);
+    return () => io.disconnect();
+  }, [id, seen]);
+
+  useEffect(() => {
+    if (!seen) return;
+    const delay = Math.min(index, 8) * 60;
     p.set(reduce ? withTiming(1, { duration: 180 }) : withDelay(delay, withSpring(1, springs.gentle)));
-  }, [p, index, reduce]);
+  }, [p, index, reduce, seen]);
+
   const animated = useAnimatedStyle(() => ({
     opacity: p.get(),
-    transform: [{ translateY: reduce ? 0 : (1 - p.get()) * 12 }],
+    transform: [{ translateY: reduce ? 0 : (1 - p.get()) * 20 }],
   }));
-  return <Animated.View style={[style, animated]}>{children}</Animated.View>;
+  return (
+    <Animated.View nativeID={id} style={[style, animated]}>
+      {children}
+    </Animated.View>
+  );
 }

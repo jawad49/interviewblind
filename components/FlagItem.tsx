@@ -5,7 +5,7 @@ import type { Severity } from '../shared/types';
 const tone: Record<Severity, { dot: string; label: string; fg: string; bg: string }> = {
   high: { dot: colors.danger, label: 'High', fg: colors.dangerText, bg: colors.dangerSoft },
   warning: { dot: colors.warning, label: 'Warning', fg: colors.warningText, bg: colors.warningSoft },
-  info: { dot: colors.steel, label: 'Info', fg: colors.textMuted, bg: colors.blindSoft },
+  info: { dot: colors.textFaint, label: 'Info', fg: colors.textMuted, bg: colors.blindSoft },
 };
 
 export function FlagItem({ severity, message }: { severity: Severity; message: string }) {

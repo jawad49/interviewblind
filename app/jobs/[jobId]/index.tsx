@@ -135,7 +135,7 @@ export default function JobDashboard() {
   }
 
   return (
-    <Screen>
+    <Screen back={{ label: 'All jobs', href: '/' }}>
       <Stack.Screen options={{ title: job.data.job.title }} />
 
       <Appear style={styles.header}>
@@ -361,7 +361,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     zIndex: 1,
   },
-  jDotOn: { backgroundColor: colors.primary, boxShadow: '0px 0px 0px 5px rgba(194, 223, 227, 0.7)' },
+  jDotOn: { backgroundColor: colors.primary, boxShadow: `0px 0px 0px 5px ${colors.focusRing}` },
   jDotDone: { backgroundColor: colors.textMuted },
   jDotText: { ...type.footnote, fontWeight: '700', color: colors.textMuted },
   jLabel: { ...type.footnote, color: colors.textFaint, textAlign: 'center' },

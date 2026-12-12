@@ -1,88 +1,191 @@
-import type { TextStyle } from 'react-native';
+import { Platform, type TextStyle } from 'react-native';
 
 /**
- * "Silent Waters" palette.
- * ink #253237 · slate #5C6B73 · steel #9DB4C0 · mist #C2DFE3 · frost #E0FBFC
- * Brand and neutrals come only from these five. Red, green and amber are kept
- * for meaning (errors, success, flags) and are muted to sit with the palette.
+ * Light and dark colour tokens, modelled on apple.com.
+ *
+ * On web every colour is a CSS variable (`var(--c-name)`), so switching
+ * theme only flips the variables on <html>: no re-render, and colours can
+ * cross-fade. Native builds use the light values directly.
  */
-export const palette = {
-  ink: '#253237',
-  slate: '#5C6B73',
-  steel: '#9DB4C0',
-  mist: '#C2DFE3',
-  frost: '#E0FBFC',
-} as const;
-
-export const colors = {
-  bg: '#F2F7F8',
+const LIGHT = {
+  // surfaces
+  bg: '#F5F5F7', // app pages: grouped background
+  surface: '#FFFFFF', // marketing sections
+  surfaceAlt: '#F5F5F7', // alternating sections, footer
   card: '#FFFFFF',
-  border: 'rgba(37, 50, 55, 0.09)',
-  hairline: 'rgba(37, 50, 55, 0.08)',
-  primary: palette.ink,
+  elevated: '#FFFFFF',
+  field: '#FAFAFC',
+  rowHover: '#FAFAFC',
+  navBg: 'rgba(255, 255, 255, 0.8)',
+  overlay: 'rgba(255, 255, 255, 0.96)',
+  // lines
+  border: 'rgba(0, 0, 0, 0.06)',
+  hairline: '#E5E5EA',
+  divider: '#D2D2D7',
+  // accent
+  primary: '#0071E3',
+  primaryHover: '#0077ED',
   primaryText: '#FFFFFF',
-  primarySoft: palette.frost,
-  tint: 'rgba(194, 223, 227, 0.55)',
-  tintPressed: 'rgba(157, 180, 192, 0.45)',
-  text: palette.ink,
-  textMuted: palette.slate,
-  textFaint: '#7C8A91',
-  // blind / locked
-  blind: palette.slate,
-  blindSoft: '#E7EEF0',
-  // revealed: clarity, so the brightest tone of the palette
-  revealed: palette.ink,
-  revealedText: palette.ink,
-  revealedSoft: palette.frost,
-  steel: palette.steel,
-  mist: palette.mist,
-  danger: '#C24A3A',
-  dangerText: '#A33B2D',
-  dangerSoft: '#FBEBE8',
-  success: '#2E8A66',
-  successText: '#22704F',
-  successSoft: '#E2F3EB',
-  warning: '#C98A3C',
-  warningSoft: '#FBF0E1',
-  warningText: '#85521A',
-  disabled: '#C7D3D7',
+  primarySoft: 'rgba(0, 113, 227, 0.08)',
+  accent: '#0066CC', // links and accent text
+  focusRing: 'rgba(0, 113, 227, 0.32)',
+  // neutrals
+  tint: '#E8E8ED',
+  tintPressed: '#DCDCE1',
+  ghostHover: 'rgba(0, 0, 0, 0.04)',
+  text: '#1D1D1F',
+  textMuted: '#6E6E73',
+  textFaint: '#86868B',
+  // stages
+  blind: '#6E6E73',
+  blindSoft: '#EDEDF0',
+  revealed: '#0071E3',
+  revealedText: '#0066CC',
+  revealedSoft: 'rgba(0, 113, 227, 0.08)',
+  steel: '#AEAEB2', // blind bars, quiet dots
+  mist: '#E8E8ED', // quiet chips
+  // meaning
+  danger: '#D70015',
+  dangerHover: '#C20012',
+  dangerText: '#C9001A',
+  dangerSoft: 'rgba(215, 0, 21, 0.07)',
+  dangerSoftHover: 'rgba(215, 0, 21, 0.12)',
+  success: '#248A3D',
+  successText: '#1E7B34',
+  successSoft: 'rgba(36, 138, 61, 0.09)',
+  warning: '#FF9500',
+  warningText: '#A34700',
+  warningSoft: 'rgba(255, 149, 0, 0.12)',
+  disabled: '#D2D2D7',
+  disabledText: '#FFFFFF',
+  selection: 'rgba(0, 113, 227, 0.18)',
 } as const;
 
-export const spacing = { xs: 4, sm: 8, md: 12, lg: 16, xl: 24, xxl: 32, xxxl: 48 } as const;
-export const radius = { sm: 10, md: 16, lg: 22, pill: 999 } as const;
-export const font = { xs: 12, sm: 14, md: 17, lg: 20, xl: 28, xxl: 34 } as const;
+export type ColorName = keyof typeof LIGHT;
+
+const DARK: Record<ColorName, string> = {
+  bg: '#000000',
+  surface: '#000000',
+  surfaceAlt: '#161617',
+  card: '#1D1D1F',
+  elevated: '#2C2C2E',
+  field: '#161617',
+  rowHover: '#242426',
+  navBg: 'rgba(22, 22, 23, 0.72)',
+  overlay: 'rgba(0, 0, 0, 0.96)',
+  border: 'rgba(255, 255, 255, 0.08)',
+  hairline: '#2C2C2E',
+  divider: '#424245',
+  primary: '#0071E3',
+  primaryHover: '#0A84FF',
+  primaryText: '#FFFFFF',
+  primarySoft: 'rgba(41, 151, 255, 0.14)',
+  accent: '#2997FF',
+  focusRing: 'rgba(41, 151, 255, 0.45)',
+  tint: '#2C2C2E',
+  tintPressed: '#3A3A3C',
+  ghostHover: 'rgba(255, 255, 255, 0.07)',
+  text: '#F5F5F7',
+  textMuted: '#A1A1A6',
+  textFaint: '#86868B',
+  blind: '#A1A1A6',
+  blindSoft: '#2C2C2E',
+  revealed: '#2997FF',
+  revealedText: '#2997FF',
+  revealedSoft: 'rgba(41, 151, 255, 0.14)',
+  steel: '#636366',
+  mist: '#2C2C2E',
+  danger: '#E0302A',
+  dangerHover: '#F03E37',
+  dangerText: '#FF6961',
+  dangerSoft: 'rgba(255, 69, 58, 0.14)',
+  dangerSoftHover: 'rgba(255, 69, 58, 0.22)',
+  success: '#30D158',
+  successText: '#30D158',
+  successSoft: 'rgba(48, 209, 88, 0.14)',
+  warning: '#FF9F0A',
+  warningText: '#FFB340',
+  warningSoft: 'rgba(255, 159, 10, 0.14)',
+  disabled: '#3A3A3C',
+  disabledText: '#8E8E93',
+  selection: 'rgba(41, 151, 255, 0.35)',
+};
+
+/** Concrete values, for the few places that can't take a CSS variable (SVG attributes). */
+export const palettes = { light: LIGHT as Record<ColorName, string>, dark: DARK };
+
+const isWeb = Platform.OS === 'web';
+const names = Object.keys(LIGHT) as ColorName[];
+
+export const colors = Object.fromEntries(names.map((n) => [n, isWeb ? `var(--c-${n})` : LIGHT[n]])) as Record<
+  ColorName,
+  string
+>;
+
+/** Shadows are almost invisible in light mode and become a faint rim in dark mode. */
+const SHADOWS = {
+  light: {
+    card: '0px 1px 2px rgba(0, 0, 0, 0.03)',
+    raised: '0px 8px 30px rgba(0, 0, 0, 0.08)',
+  },
+  dark: {
+    card: '0px 0px 0px 1px rgba(255, 255, 255, 0.04)',
+    raised: '0px 0px 0px 1px rgba(255, 255, 255, 0.10), 0px 10px 40px rgba(0, 0, 0, 0.6)',
+  },
+} as const;
+
+export const shadow = { boxShadow: isWeb ? 'var(--shadow-card)' : SHADOWS.light.card } as const;
+export const shadowRaised = { boxShadow: isWeb ? 'var(--shadow-raised)' : SHADOWS.light.raised } as const;
+
+/** The CSS variable sheet behind `colors` (web only). */
+export function themeCss(): string {
+  const vars = (c: Record<ColorName, string>, s: { card: string; raised: string }) =>
+    names.map((n) => `--c-${n}: ${c[n]};`).join(' ') + ` --shadow-card: ${s.card}; --shadow-raised: ${s.raised};`;
+  return `
+    :root { ${vars(LIGHT, SHADOWS.light)} color-scheme: light; }
+    :root[data-theme="dark"] { ${vars(DARK, SHADOWS.dark)} color-scheme: dark; }
+  `;
+}
+
+export const spacing = { xs: 4, sm: 8, md: 12, lg: 16, xl: 24, xxl: 32, xxxl: 48, section: 96 } as const;
+export const radius = { sm: 10, md: 14, lg: 18, xl: 28, pill: 980 } as const;
+export const font = { xs: 12, sm: 14, md: 17, lg: 21, xl: 28, xxl: 40 } as const;
+export const layout = { text: 980, wide: 1200, nav: 44, mobile: 734 } as const;
+
+const TEXT = Platform.select({
+  web: '-apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", Helvetica, Arial, sans-serif',
+});
+const DISPLAY = Platform.select({
+  web: '-apple-system, BlinkMacSystemFont, "SF Pro Display", "Helvetica Neue", Helvetica, Arial, sans-serif',
+});
 
 /**
- * Apple-style type scale: weight, size and leading as a set, with tracking
- * tightened as text grows and left near zero for small text.
+ * Type scale after apple.com: large text is tight (about -0.02em at 56px),
+ * body text sits at 17px with 1.47 leading, nav and footer text at 12px.
  */
 export const type = {
-  hero: { fontSize: 48, lineHeight: 52, letterSpacing: -1.4, fontWeight: '700' },
-  largeTitle: { fontSize: 34, lineHeight: 40, letterSpacing: -0.8, fontWeight: '700' },
-  title1: { fontSize: 28, lineHeight: 34, letterSpacing: -0.6, fontWeight: '700' },
-  title2: { fontSize: 22, lineHeight: 28, letterSpacing: -0.4, fontWeight: '700' },
-  title3: { fontSize: 20, lineHeight: 25, letterSpacing: -0.35, fontWeight: '600' },
-  headline: { fontSize: 17, lineHeight: 22, letterSpacing: -0.35, fontWeight: '600' },
-  body: { fontSize: 17, lineHeight: 25, letterSpacing: -0.3, fontWeight: '400' },
-  callout: { fontSize: 16, lineHeight: 22, letterSpacing: -0.25, fontWeight: '400' },
-  subhead: { fontSize: 15, lineHeight: 20, letterSpacing: -0.2, fontWeight: '400' },
-  footnote: { fontSize: 13, lineHeight: 18, letterSpacing: -0.05, fontWeight: '400' },
-  caption: { fontSize: 12, lineHeight: 16, letterSpacing: 0, fontWeight: '500' },
-  eyebrow: { fontSize: 13, lineHeight: 16, letterSpacing: 0.6, fontWeight: '600', textTransform: 'uppercase' },
+  hero: { fontFamily: DISPLAY, fontSize: 56, lineHeight: 60, letterSpacing: -1.1, fontWeight: '600' },
+  heroSmall: { fontFamily: DISPLAY, fontSize: 40, lineHeight: 44, letterSpacing: -0.6, fontWeight: '600' },
+  section: { fontFamily: DISPLAY, fontSize: 40, lineHeight: 44, letterSpacing: -0.4, fontWeight: '600' },
+  lead: { fontFamily: DISPLAY, fontSize: 24, lineHeight: 30, letterSpacing: 0.1, fontWeight: '400' },
+  largeTitle: { fontFamily: DISPLAY, fontSize: 40, lineHeight: 44, letterSpacing: -0.4, fontWeight: '600' },
+  title1: { fontFamily: DISPLAY, fontSize: 28, lineHeight: 32, letterSpacing: -0.3, fontWeight: '600' },
+  title2: { fontFamily: DISPLAY, fontSize: 24, lineHeight: 28, letterSpacing: -0.25, fontWeight: '600' },
+  title3: { fontFamily: DISPLAY, fontSize: 21, lineHeight: 25, letterSpacing: -0.2, fontWeight: '600' },
+  headline: { fontFamily: TEXT, fontSize: 17, lineHeight: 21, letterSpacing: -0.37, fontWeight: '600' },
+  body: { fontFamily: TEXT, fontSize: 17, lineHeight: 25, letterSpacing: -0.37, fontWeight: '400' },
+  callout: { fontFamily: TEXT, fontSize: 16, lineHeight: 23, letterSpacing: -0.3, fontWeight: '400' },
+  subhead: { fontFamily: TEXT, fontSize: 14, lineHeight: 20, letterSpacing: -0.15, fontWeight: '400' },
+  footnote: { fontFamily: TEXT, fontSize: 12, lineHeight: 16, letterSpacing: -0.12, fontWeight: '400' },
+  caption: { fontFamily: TEXT, fontSize: 12, lineHeight: 16, letterSpacing: -0.1, fontWeight: '500' },
+  eyebrow: { fontFamily: TEXT, fontSize: 14, lineHeight: 18, letterSpacing: -0.15, fontWeight: '600' },
+  nav: { fontFamily: TEXT, fontSize: 12, lineHeight: 16, letterSpacing: -0.12, fontWeight: '400' },
 } satisfies Record<string, TextStyle>;
-
-/** Layered soft shadow: a tight contact shadow plus a wide ambient one. */
-export const shadow = {
-  boxShadow: '0px 1px 2px rgba(37, 50, 55, 0.05), 0px 8px 24px rgba(37, 50, 55, 0.06)',
-} as const;
-export const shadowRaised = {
-  boxShadow: '0px 2px 4px rgba(37, 50, 55, 0.06), 0px 16px 40px rgba(37, 50, 55, 0.10)',
-} as const;
 
 export const MIN_TOUCH = 44;
 
-/** Initials avatars use darker palette tones so white text stays readable. */
-export const AVATAR_TONES = ['#253237', '#5C6B73', '#3E5561', '#4B6470', '#34474F'] as const;
+/** Initials avatars: saturated tones that keep white text readable in both themes. */
+export const AVATAR_TONES = ['#0071E3', '#5E5CE6', '#0E7C86', '#6E6E73', '#9A42C8'] as const;
 export function avatarTone(seed: string): string {
   let h = 0;
   for (let i = 0; i < seed.length; i++) h = (h * 31 + seed.charCodeAt(i)) | 0;

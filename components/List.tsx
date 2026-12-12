@@ -34,7 +34,7 @@ export function Row({ children, onPress, accessibilityLabel, first, chevron, rig
       onHoverOut={() => setHover(false)}
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel}
-      style={({ pressed }) => [styles.row, sep, (hover || pressed) && { backgroundColor: pressed ? colors.blindSoft : '#F7FAFB' }]}
+      style={({ pressed }) => [styles.row, sep, (hover || pressed) && { backgroundColor: pressed ? colors.blindSoft : colors.rowHover }]}
     >
       {body}
     </Pressable>
@@ -72,7 +72,7 @@ const styles = StyleSheet.create({
   },
   sep: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.hairline },
   main: { flex: 1, gap: 3 },
-  chevron: { fontSize: 24, lineHeight: 24, color: colors.steel, fontWeight: '300' },
+  chevron: { fontSize: 24, lineHeight: 24, color: colors.textFaint, fontWeight: '300' },
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.md, marginTop: spacing.md },
   title: { ...type.title2, color: colors.text },
 });

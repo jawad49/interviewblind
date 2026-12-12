@@ -57,6 +57,7 @@ export default function Interviewers() {
 
   return (
     <Screen
+      back={{ label: 'Back to job', href: `/jobs/${jobId}` }}
       title="Interviewers"
       subtitle={
         canRemove

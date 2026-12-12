@@ -21,7 +21,7 @@ const FEATURES = [
 
 export default function About() {
   return (
-    <Screen title="About InterviewBlind" subtitle="Fair recruitment starts with judging the answer, not the person.">
+    <Screen eyebrow="How it works" title="About InterviewBlind" subtitle="Fair recruitment starts with judging the answer, not the person.">
       <Card>
         <Text style={styles.h2}>The problem</Text>
         <Text style={styles.p}>

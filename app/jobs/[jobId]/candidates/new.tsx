@@ -103,6 +103,7 @@ export default function NewCandidate() {
 
   return (
     <Screen
+      back={{ label: 'Back to job', href: `/jobs/${jobId}` }}
       title="Add candidate"
       subtitle="These details stay hidden from interviewers until identities are revealed. Interviewers only see the anonymous code and the written answers."
     >

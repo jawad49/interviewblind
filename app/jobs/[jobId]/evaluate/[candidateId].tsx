@@ -116,7 +116,7 @@ function EvaluateForm({ jobId, candidateId, me, stage, jobData, candData, existi
   }
 
   return (
-    <Screen>
+    <Screen back={{ label: 'All candidates', href: `/jobs/${jobId}` }}>
       <Stack.Screen options={{ title: candidate.anonCode }} />
       <View style={styles.head}>
         {candidate.revealed ? <Avatar revealed name={candidate.fullName} color={candidate.avatarColor} /> : <Avatar revealed={false} />}

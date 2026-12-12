@@ -5,12 +5,12 @@ export type BadgeTone = 'blind' | 'revealed' | 'elite' | 'standard' | 'high' | '
 
 const tones: Record<BadgeTone, { bg: string; fg: string; border?: string }> = {
   blind: { bg: colors.blindSoft, fg: colors.textMuted },
-  revealed: { bg: colors.revealedSoft, fg: colors.revealedText, border: colors.mist },
-  elite: { bg: colors.primary, fg: colors.primarySoft },
-  standard: { bg: 'rgba(194, 223, 227, 0.6)', fg: colors.text },
+  revealed: { bg: colors.revealedSoft, fg: colors.revealedText },
+  elite: { bg: colors.primarySoft, fg: colors.accent },
+  standard: { bg: colors.mist, fg: colors.textMuted },
   high: { bg: colors.dangerSoft, fg: colors.dangerText },
   warning: { bg: colors.warningSoft, fg: colors.warningText },
-  info: { bg: colors.primarySoft, fg: colors.text },
+  info: { bg: colors.primarySoft, fg: colors.accent },
   success: { bg: colors.successSoft, fg: colors.successText },
 };
 
@@ -31,8 +31,8 @@ export function StagePill({ stage, large }: { stage: 'blind' | 'revealed'; large
       style={[styles.stage, large && styles.stageLarge, blind ? styles.stageBlind : styles.stageRevealed]}
       accessibilityLabel={blind ? 'Stage: blind screening' : 'Stage: identities revealed'}
     >
-      <View style={[styles.dot, { backgroundColor: blind ? colors.textMuted : colors.text }]} />
-      <Text style={[large ? styles.stageTextLarge : styles.stageText, { color: blind ? colors.textMuted : colors.text }]}>
+      <View style={[styles.dot, { backgroundColor: blind ? colors.textMuted : colors.accent }]} />
+      <Text style={[large ? styles.stageTextLarge : styles.stageText, { color: blind ? colors.textMuted : colors.accent }]}>
         {blind ? 'Blind' : 'Revealed'}
       </Text>
     </View>
@@ -53,7 +53,7 @@ const styles = StyleSheet.create({
   },
   stageLarge: { paddingHorizontal: spacing.md + 2, paddingVertical: 7 },
   stageBlind: { backgroundColor: colors.blindSoft },
-  stageRevealed: { backgroundColor: colors.revealedSoft, borderWidth: 1, borderColor: colors.mist },
+  stageRevealed: { backgroundColor: colors.revealedSoft },
   dot: { width: 7, height: 7, borderRadius: 4 },
   stageText: { ...type.caption, fontWeight: '600' },
   stageTextLarge: { ...type.footnote, fontWeight: '600' },

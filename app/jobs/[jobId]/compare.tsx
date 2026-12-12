@@ -52,7 +52,7 @@ export default function Compare() {
   const selEvals = sel ? list.filter((e) => e.candidateId === sel.id) : [];
 
   return (
-    <Screen title="Compare scores" subtitle="Facilitator view: interviewers should finish scoring before looking.">
+    <Screen back={{ label: 'Back to job', href: `/jobs/${jobId}` }} title="Compare scores" subtitle="Facilitator view: interviewers should finish scoring before looking.">
       <Stack.Screen options={{ title: 'Compare scores' }} />
       <View style={styles.toggle}>
         {(['blind', 'revealed'] as const).map((p) => {
