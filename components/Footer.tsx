@@ -78,7 +78,7 @@ export function Footer() {
   const mobile = width < layout.mobile;
   const { choice, setChoice } = useTheme();
   return (
-    <GlassView variant="thin" style={styles.footer} accessibilityRole="contentinfo">
+    <GlassView variant="thin" data={{ flat: '' }} style={styles.footer} accessibilityRole="contentinfo">
       <View style={[styles.inner, { paddingHorizontal: mobile ? spacing.lg + 4 : spacing.lg }]}>
         <Text style={styles.note}>
           InterviewBlind is a class project for Human Resource Management. Candidates in the demo are fictional. Scores and

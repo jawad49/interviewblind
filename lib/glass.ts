@@ -82,6 +82,16 @@ ${variants}
 :root [data-glass="chrome"][data-scrolled="true"] { --g-bg: var(--c-glassChromeScrolled); box-shadow: 0 0.5px 0 var(--c-divider); border-color: transparent; }
 :root [data-glass][data-floating] { will-change: transform; }
 
+/* Full-width bands (footer): plain frosted glass with one hairline on top. The sheen and
+   bright edge suit small cards; stretched across the page they read as glare. */
+:root [data-glass][data-flat] {
+  border-width: 0.5px 0 0 0;
+  border-color: var(--c-divider);
+  box-shadow: none;
+}
+:root [data-glass][data-flat]::before,
+:root [data-glass][data-flat]::after { display: none; }
+
 /* iOS tab bar: docked to the bottom edge, a single hairline on top, no rounded glass edge. */
 :root [data-glass][data-docked] {
   /* Pinned to the screen itself, not the app container, so it stays at the bottom edge
