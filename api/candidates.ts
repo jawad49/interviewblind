@@ -2,7 +2,7 @@ import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { randomUUID } from 'node:crypto';
 import { sql } from '../server/db.js';
 import { generateAnonCode, pickAvatarColor } from '../server/anon.js';
-import { HttpError, parseBody, q, requireUuid, route } from '../server/http.js';
+import { HttpError, parseBody, q, requireAdmin, requireUuid, route } from '../server/http.js';
 import { maskCandidate } from '../server/mappers.js';
 import { redact } from '../server/redact.js';
 import { createCandidateSchema } from '../shared/schemas.js';
@@ -85,5 +85,17 @@ export default route({
     ]);
     // identity is never echoed back
     return res.status(201).json({ id, anonCode });
+  },
+
+  // Admin only, and only while blind: removes the candidate with their answers and scores.
+  DELETE: async (req: VercelRequest, res: VercelResponse) => {
+    requireAdmin(req);
+    const id = requireUuid(q(req, 'id'), 'id');
+    const rows = await sql`
+      select j.stage from candidates c join jobs j on j.id = c.job_id where c.id = ${id}`;
+    if (rows.length === 0) throw new HttpError(404, 'Candidate not found');
+    if (rows[0].stage !== 'blind') throw new HttpError(409, 'Candidates can only be removed during blind screening');
+    await sql`delete from candidates where id = ${id}`;
+    return res.status(200).json({ ok: true });
   },
 });

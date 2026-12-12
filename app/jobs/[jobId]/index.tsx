@@ -1,4 +1,5 @@
 import { router, Stack, useLocalSearchParams } from 'expo-router';
+import { useState } from 'react';
 import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { Avatar } from '../../../components/Avatar';
 import { Badge, StagePill } from '../../../components/Badge';
@@ -11,7 +12,7 @@ import { EmptyState, ErrorView, Loading } from '../../../components/States';
 import { ApiError } from '../../../lib/api';
 import { confirmAsync, notify } from '../../../lib/confirm';
 import { Appear } from '../../../lib/motion';
-import { useCandidates, useEvaluations, useJob, useReveal } from '../../../lib/queries';
+import { useCandidates, useDeleteCandidate, useEvaluations, useJob, useReveal } from '../../../lib/queries';
 import { useSession } from '../../../lib/session';
 import { colors, MIN_TOUCH, radius, spacing, type } from '../../../lib/theme';
 
@@ -41,7 +42,8 @@ export default function JobDashboard() {
   const { width } = useWindowDimensions();
   const narrow = width < 600;
   const { jobId } = useLocalSearchParams<{ jobId: string }>();
-  const { getInterviewerId, setInterviewerId, ready } = useSession();
+  const { getInterviewerId, setInterviewerId, ready, adminKey } = useSession();
+  const [editing, setEditing] = useState(false);
   const job = useJob(jobId);
   const stage = job.data?.job.stage;
   const candidates = useCandidates(jobId);
@@ -55,6 +57,7 @@ export default function JobDashboard() {
   const allEvals = useEvaluations(known, { phase: stage ?? null });
   const myEvals = useEvaluations(known && me ? jobId : undefined, { interviewerId: me?.id ?? null, phase: stage ?? null });
   const reveal = useReveal(jobId);
+  const removeCandidate = useDeleteCandidate(jobId);
 
   if (job.isLoading || candidates.isLoading) return <Loading label="Loading job…" />;
   if (job.isError) {
@@ -79,6 +82,37 @@ export default function JobDashboard() {
   const done = allEvals.data?.length ?? 0;
   const myDone = new Set((myEvals.data ?? []).map((e) => e.candidateId));
   const mineLeft = list.length - myDone.size;
+  const admin = !!adminKey;
+  const canEdit = admin && blind && list.length > 0;
+  const canReveal = list.length > 0 && interviewers.length > 0 && done >= total;
+  const waiting = interviewers
+    .map((i) => ({ name: i.name, left: list.length - (allEvals.data ?? []).filter((e) => e.interviewerId === i.id).length }))
+    .filter((w) => w.left > 0);
+  const waitingText =
+    list.length === 0 || interviewers.length === 0
+      ? 'Add candidates and interviewers first.'
+      : waiting.length <= 3
+        ? `Waiting on ${waiting.map((w) => `${w.name} (${w.left} left)`).join(', ')}.`
+        : `Waiting on ${waiting.slice(0, 3).map((w) => w.name).join(', ')} and ${waiting.length - 3} more.`;
+
+  async function doRemoveCandidate(id: string, code: string) {
+    const ok = await confirmAsync(
+      `Remove ${code}?`,
+      'Their answers and every score given to them will be deleted. This can’t be undone.',
+      'Remove',
+    );
+    if (!ok) return;
+    try {
+      await removeCandidate.mutateAsync(id);
+      if (list.length <= 1) setEditing(false);
+    } catch (e) {
+      if (e instanceof ApiError && e.status === 401) {
+        notify('Admin key needed', 'The saved admin key is missing or incorrect. Check it in Settings.');
+      } else {
+        notify('Could not remove', e instanceof Error ? e.message : 'Unknown error');
+      }
+    }
+  }
 
   async function doReveal() {
     const ok = await confirmAsync(
@@ -167,8 +201,16 @@ export default function JobDashboard() {
           <View style={[styles.wrap, { marginTop: spacing.xs }]}>
             {blind ? (
               <>
-                <Button title="Reveal identities" variant="danger" onPress={doReveal} loading={reveal.isPending} />
-                <Text style={styles.footnote}>Facilitator only · can’t be undone</Text>
+                <Button
+                  title="Reveal identities"
+                  variant="danger"
+                  onPress={doReveal}
+                  loading={reveal.isPending}
+                  disabled={!canReveal}
+                />
+                <Text style={[styles.footnote, { flexShrink: 1 }]}>
+                  {canReveal ? 'Everyone has scored · facilitator only · can’t be undone' : waitingText}
+                </Text>
               </>
             ) : (
               <Button title="View bias report" onPress={() => router.push(`/jobs/${jobId}/report`)} />
@@ -180,9 +222,21 @@ export default function JobDashboard() {
       <SectionHeader
         title="Candidates"
         action={
-          me && list.length > 0 ? (
-            <Text style={styles.footnote}>{mineLeft === 0 ? 'You have scored everyone' : `${mineLeft} left for you`}</Text>
-          ) : undefined
+          <View style={styles.headerActions}>
+            {me && list.length > 0 && !editing ? (
+              <Text style={styles.footnote}>{mineLeft === 0 ? 'You have scored everyone' : `${mineLeft} left for you`}</Text>
+            ) : null}
+            {canEdit ? (
+              <Pressable
+                onPress={() => setEditing((v) => !v)}
+                accessibilityRole="button"
+                accessibilityLabel={editing ? 'Done removing candidates' : 'Remove candidates'}
+                style={styles.editBtn}
+              >
+                <Text style={styles.editText}>{editing ? 'Done' : 'Edit'}</Text>
+              </Pressable>
+            ) : null}
+          </View>
         }
       />
       {list.length === 0 ? (
@@ -200,10 +254,16 @@ export default function JobDashboard() {
                 <Row
                   key={c.id}
                   first={i === 0}
-                  onPress={() => router.push(`/jobs/${jobId}/evaluate/${c.id}`)}
-                  accessibilityLabel={`${scored ? 'Edit scores for' : 'Score'} ${c.anonCode}`}
+                  onPress={() =>
+                    editing && canEdit ? doRemoveCandidate(c.id, c.anonCode) : router.push(`/jobs/${jobId}/evaluate/${c.id}`)
+                  }
+                  accessibilityLabel={editing && canEdit ? `Remove ${c.anonCode}` : `${scored ? 'Edit scores for' : 'Score'} ${c.anonCode}`}
                   right={
-                    narrow ? (
+                    editing && canEdit ? (
+                      <View style={styles.removePill}>
+                        <Text style={styles.removeText}>Remove</Text>
+                      </View>
+                    ) : narrow ? (
                       <Text style={[styles.status, scored && styles.statusDone]}>{scored ? '✓' : 'Score ›'}</Text>
                     ) : (
                       <View style={styles.rowRight}>
@@ -321,6 +381,11 @@ const styles = StyleSheet.create({
   rowBtnQuiet: { backgroundColor: colors.tint },
   rowBtnText: { ...type.footnote, fontWeight: '600', color: colors.primaryText },
   tools: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.md },
+  headerActions: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
+  editBtn: { minHeight: MIN_TOUCH, minWidth: MIN_TOUCH, justifyContent: 'center', alignItems: 'flex-end' },
+  editText: { ...type.callout, fontWeight: '600', color: colors.text },
+  removePill: { backgroundColor: colors.dangerSoft, borderRadius: radius.pill, paddingHorizontal: spacing.lg, paddingVertical: 7 },
+  removeText: { ...type.footnote, fontWeight: '600', color: colors.dangerText },
   tool: { flexGrow: 1, flexBasis: 200, gap: 4, padding: spacing.lg + 2 },
   toolTitle: { ...type.headline, color: colors.text },
 });

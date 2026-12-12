@@ -7,18 +7,43 @@ import { Card } from '../../../components/Card';
 import { Screen } from '../../../components/Screen';
 import { EmptyState, ErrorView, Loading } from '../../../components/States';
 import { TextField } from '../../../components/TextField';
-import { useCreateInterviewer, useInterviewers } from '../../../lib/queries';
+import { ApiError } from '../../../lib/api';
+import { confirmAsync, notify } from '../../../lib/confirm';
+import { useCreateInterviewer, useDeleteInterviewer, useInterviewers, useJob } from '../../../lib/queries';
 import { useSession } from '../../../lib/session';
 import { colors, spacing, type } from '../../../lib/theme';
 
 export default function Interviewers() {
   const { jobId } = useLocalSearchParams<{ jobId: string }>();
-  const { getInterviewerId, setInterviewerId } = useSession();
+  const { getInterviewerId, setInterviewerId, adminKey } = useSession();
+  const job = useJob(jobId);
+  const remove = useDeleteInterviewer(jobId);
   const list = useInterviewers(jobId);
   const add = useCreateInterviewer(jobId);
   const [name, setName] = useState('');
   const [error, setError] = useState<string | null>(null);
   const meId = getInterviewerId(jobId);
+  const blind = job.data?.job.stage === 'blind';
+  const canRemove = !!adminKey && blind;
+
+  async function removeInterviewer(id: string, who: string) {
+    const ok = await confirmAsync(
+      `Remove ${who}?`,
+      `${who} and every score they gave for this job will be deleted. This can’t be undone.`,
+      'Remove',
+    );
+    if (!ok) return;
+    try {
+      await remove.mutateAsync(id);
+      if (id === meId) setInterviewerId(jobId, null);
+    } catch (e) {
+      if (e instanceof ApiError && e.status === 401) {
+        notify('Admin key needed', 'The saved admin key is missing or incorrect. Check it in Settings.');
+      } else {
+        notify('Could not remove', e instanceof Error ? e.message : 'Unknown error');
+      }
+    }
+  }
 
   async function addInterviewer() {
     setError(null);
@@ -31,7 +56,14 @@ export default function Interviewers() {
   }
 
   return (
-    <Screen title="Interviewers" subtitle="The panel that scores candidates for this job.">
+    <Screen
+      title="Interviewers"
+      subtitle={
+        canRemove
+          ? 'The panel that scores candidates for this job. Admin mode: you can remove interviewers until identities are revealed.'
+          : 'The panel that scores candidates for this job.'
+      }
+    >
       <Stack.Screen options={{ title: 'Interviewers' }} />
       {list.isLoading ? (
         <Loading label="Loading interviewers…" />
@@ -52,6 +84,9 @@ export default function Interviewers() {
               ) : (
                 <Button title="Set as me" variant="secondary" onPress={() => setInterviewerId(jobId, i.id)} accessibilityLabel={`Set ${i.name} as me`} />
               )}
+              {canRemove ? (
+                <Button title="Remove" variant="destructive" onPress={() => removeInterviewer(i.id, i.name)} accessibilityLabel={`Remove ${i.name}`} />
+              ) : null}
             </View>
           </Card>
         ))
@@ -67,7 +102,7 @@ export default function Interviewers() {
 }
 
 const styles = StyleSheet.create({
-  row: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
+  row: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, flexWrap: 'wrap' },
   name: { ...type.headline, color: colors.text },
   h2: { ...type.title3, color: colors.text },
 });

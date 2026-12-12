@@ -4,7 +4,7 @@ import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withSprin
 import { springs } from '../lib/motion';
 import { colors, MIN_TOUCH, radius, spacing, type } from '../lib/theme';
 
-type Variant = 'primary' | 'secondary' | 'danger' | 'ghost';
+type Variant = 'primary' | 'secondary' | 'danger' | 'destructive' | 'ghost';
 
 interface Props {
   title: string;
@@ -23,6 +23,7 @@ const look: Record<Variant, { bg: string; hover: string; fg: string }> = {
   primary: { bg: colors.primary, hover: '#33454C', fg: colors.primaryText },
   secondary: { bg: colors.tint, hover: colors.tintPressed, fg: colors.text },
   danger: { bg: colors.danger, hover: '#B04132', fg: '#FFFFFF' },
+  destructive: { bg: colors.dangerSoft, hover: '#F6DCD7', fg: colors.dangerText },
   ghost: { bg: 'transparent', hover: 'rgba(194, 223, 227, 0.35)', fg: colors.text },
 };
 

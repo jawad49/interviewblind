@@ -104,6 +104,31 @@ export function useCreateInterviewer(jobId: string) {
   });
 }
 
+/** Everything that shows people or scores for a job, refreshed after a removal. */
+function invalidateJob(qc: ReturnType<typeof useQueryClient>, jobId: string) {
+  for (const key of [['job', jobId], ['candidates', jobId], ['interviewers', jobId], ['evaluations', jobId], ['report', jobId], ['jobs'], ['candidate']]) {
+    qc.invalidateQueries({ queryKey: key });
+  }
+}
+
+export function useDeleteCandidate(jobId: string) {
+  const qc = useQueryClient();
+  const { adminKey } = useSession();
+  return useMutation({
+    mutationFn: (id: string) => api<{ ok: true }>(`/candidates?id=${encodeURIComponent(id)}`, { method: 'DELETE', adminKey }),
+    onSuccess: () => invalidateJob(qc, jobId),
+  });
+}
+
+export function useDeleteInterviewer(jobId: string) {
+  const qc = useQueryClient();
+  const { adminKey } = useSession();
+  return useMutation({
+    mutationFn: (id: string) => api<{ ok: true }>(`/interviewers?id=${encodeURIComponent(id)}`, { method: 'DELETE', adminKey }),
+    onSuccess: () => invalidateJob(qc, jobId),
+  });
+}
+
 export function useSubmitEvaluation(jobId: string) {
   const qc = useQueryClient();
   return useMutation({
