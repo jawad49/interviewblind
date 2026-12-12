@@ -5,7 +5,7 @@ import { Badge } from '../components/Badge';
 import { Button } from '../components/Button';
 import { Card } from '../components/Card';
 import { Screen } from '../components/Screen';
-import { EmptyState, ErrorView, Loading } from '../components/States';
+import { EmptyState, ErrorView, SkeletonList } from '../components/States';
 import { TextField } from '../components/TextField';
 import { api, ApiError, apiBase, apiBaseMissing } from '../lib/api';
 import { confirmAsync, notify } from '../lib/confirm';
@@ -100,7 +100,7 @@ export default function Settings() {
         <Text style={styles.h2}>Who are you?</Text>
         <Text style={styles.muted}>Pick a job, then pick your name. This is remembered on this device only.</Text>
         {jobs.isLoading ? (
-          <Loading label="Loading jobs…" />
+          <SkeletonList rows={3} label="Loading jobs…" />
         ) : jobs.isError ? (
           <ErrorView error={jobs.error} onRetry={() => jobs.refetch()} />
         ) : !jobs.data || jobs.data.length === 0 ? (
@@ -119,7 +119,7 @@ export default function Settings() {
             ))}
             <Text style={styles.label}>I am interviewer</Text>
             {interviewers.isLoading ? (
-              <Loading label="Loading interviewers…" />
+              <SkeletonList rows={3} label="Loading interviewers…" />
             ) : interviewers.isError ? (
               <ErrorView error={interviewers.error} onRetry={() => interviewers.refetch()} />
             ) : interviewers.data && interviewers.data.length === 0 ? (

@@ -5,7 +5,7 @@ import { Badge } from '../../../components/Badge';
 import { Button } from '../../../components/Button';
 import { Card } from '../../../components/Card';
 import { Screen } from '../../../components/Screen';
-import { EmptyState, ErrorView, Loading } from '../../../components/States';
+import { EmptyState, ErrorView, SkeletonList } from '../../../components/States';
 import { TextField } from '../../../components/TextField';
 import { ApiError } from '../../../lib/api';
 import { confirmAsync, notify } from '../../../lib/confirm';
@@ -67,7 +67,7 @@ export default function Interviewers() {
     >
       <Stack.Screen options={{ title: 'Interviewers' }} />
       {list.isLoading ? (
-        <Loading label="Loading interviewers…" />
+        <SkeletonList rows={3} label="Loading interviewers…" />
       ) : list.isError ? (
         <ErrorView error={list.error} onRetry={() => list.refetch()} />
       ) : list.data && list.data.length === 0 ? (

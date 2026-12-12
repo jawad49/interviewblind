@@ -7,7 +7,7 @@ import { Card } from '../components/Card';
 import { Footer } from '../components/Footer';
 import { Group, Row } from '../components/List';
 import { ProgressBar } from '../components/ProgressBar';
-import { EmptyState, ErrorView, Loading } from '../components/States';
+import { EmptyState, ErrorView, SkeletonList } from '../components/States';
 import { TextLink } from '../components/TextLink';
 import { ApiError } from '../lib/api';
 import { confirmAsync, notify } from '../lib/confirm';
@@ -156,7 +156,7 @@ export default function Home() {
         </Appear>
         <View style={styles.jobs}>
           {jobs.isLoading ? (
-            <Loading label="Loading jobs…" />
+            <SkeletonList rows={4} label="Loading jobs…" />
           ) : jobs.isError ? (
             <ErrorView error={jobs.error} onRetry={() => jobs.refetch()} />
           ) : jobs.data && jobs.data.length === 0 ? (

@@ -1,8 +1,8 @@
 import { useState } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, Text, type StyleProp, type ViewStyle } from 'react-native';
+import { Pressable, StyleSheet, Text, type StyleProp, type ViewStyle } from 'react-native';
 import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withSpring } from 'react-native-reanimated';
 import { springs } from '../lib/motion';
-import { useRawColor } from '../lib/themeMode';
+import { Spinner } from './Spinner';
 import { colors, MIN_TOUCH, radius, spacing, type } from '../lib/theme';
 
 type Variant = 'primary' | 'secondary' | 'outline' | 'danger' | 'destructive' | 'ghost';
@@ -32,7 +32,6 @@ const look: Record<Variant, { bg: string; hover: string; fg: string; border?: st
 /** Capsule button. Feedback starts on press-down and springs back on release. */
 export function Button({ title, onPress, variant = 'primary', size = 'regular', disabled, loading, accessibilityLabel, style }: Props) {
   const off = !!disabled || !!loading;
-  const spinner = useRawColor('textMuted');
   const reduce = useReducedMotion();
   const [hover, setHover] = useState(false);
   const scale = useSharedValue(1);
@@ -57,7 +56,7 @@ export function Button({ title, onPress, variant = 'primary', size = 'regular', 
       style={[styles.base, size === 'large' && styles.large, { backgroundColor: bg }, border, animated, style]}
     >
       {loading ? (
-        <ActivityIndicator color={variant === 'primary' || variant === 'danger' ? '#FFFFFF' : spinner} />
+        <Spinner size={18} color={variant === 'primary' || variant === 'danger' ? '#FFFFFF' : colors.textMuted} />
       ) : (
         <Text style={[size === 'large' ? styles.textLarge : styles.text, { color: fg }]} numberOfLines={1}>
           {title}
