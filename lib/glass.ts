@@ -29,22 +29,27 @@ const variants = (Object.keys(GLASS_BLUR) as GlassVariant[])
   .join('\n');
 
 /*
- * Light around the pointer (components/CursorGlow.tsx): a blue source centred on the
- * cursor, with purple, pink and teal scattered around it, each fading out smoothly.
- * Offsets in px from the cursor, then radius.
+ * Light around the pointer (components/CursorGlow.tsx): four coloured lobes. Each sits at
+ * its own spot near the cursor (`--l<i>x` / `--l<i>y`, set from JS on the glow layer) and
+ * fades out smoothly. `dx`/`dy`: resting offset from the cursor in px; `r`: radius;
+ * `follow`: how quickly it catches up with the cursor each frame (lower trails further).
  */
-const LOBES: [color: string, dx: number, dy: number, r: number][] = [
-  ['lightBlue', 0, 0, 460],
-  ['lightPurple', 230, -170, 520],
-  ['lightPink', 190, 210, 460],
-  ['lightTeal', -230, 190, 480],
+export const LOBES: { color: string; dx: number; dy: number; r: number; follow: number }[] = [
+  { color: 'lightBlue', dx: 0, dy: 0, r: 460, follow: 0.3 },
+  { color: 'lightPurple', dx: 230, dy: -170, r: 520, follow: 0.11 },
+  { color: 'lightPink', dx: 190, dy: 210, r: 460, follow: 0.07 },
+  { color: 'lightTeal', dx: -230, dy: 190, r: 480, follow: 0.045 },
 ];
-const at = (d: number, axis: 'x' | 'y') => `calc(var(--m${axis}, -4000px) + ${d}px)`;
-const lobe = ([c, dx, dy, r]: (typeof LOBES)[number]) =>
-  `radial-gradient(circle ${r}px at ${at(dx, 'x')} ${at(dy, 'y')}, var(--c-${c}) 0%, ` +
+const lobe = ({ color: c, r }: (typeof LOBES)[number], i: number) =>
+  `radial-gradient(circle ${r}px at var(--l${i}x, -4000px) var(--l${i}y, -4000px), var(--c-${c}) 0%, ` +
   `color-mix(in srgb, var(--c-${c}) 55%, transparent) 30%, ` +
   `color-mix(in srgb, var(--c-${c}) 18%, transparent) 65%, transparent 100%)`;
-const CURSOR_LIGHT_CSS = `:root [data-cursorglow] { background: ${LOBES.map(lobe).join(', ')}; }`;
+const CURSOR_LIGHT_CSS = `:root [data-cursorglow] {
+  background: ${LOBES.map(lobe).join(', ')};
+  /* Hue drifts with where the pointer is on the page; brighter while it moves. */
+  filter: hue-rotate(var(--hue, 0deg));
+  opacity: var(--glow, 0.85);
+}`;
 
 export const GLASS_CSS = `
 ${variants}
