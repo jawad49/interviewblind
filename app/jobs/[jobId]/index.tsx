@@ -180,7 +180,7 @@ export default function JobDashboard() {
 
       {ready && !me ? (
         <Appear index={1}>
-          <Card style={styles.who}>
+          <Card tone="accent">
             <Text style={styles.cardTitle}>Who are you?</Text>
             <Text style={styles.cardBody}>Pick your name so your scores are saved under the right interviewer.</Text>
             {interviewers.length === 0 ? (
@@ -329,7 +329,7 @@ export default function JobDashboard() {
 
       {admin ? (
         <Appear index={5}>
-          <Card style={styles.dangerCard}>
+          <Card tone="danger" style={styles.dangerCard}>
             <Text style={[styles.cardTitle, { color: colors.dangerText }]}>Delete this job</Text>
             <Text style={styles.cardBody}>
               Removes the job post with all its candidates, interviewers, scores and report. Admin only.
@@ -376,7 +376,6 @@ const styles = StyleSheet.create({
   },
   meText: { ...type.subhead, color: colors.text },
   meChange: { ...type.subhead, color: colors.textMuted, textDecorationLine: 'underline' },
-  who: { backgroundColor: colors.primarySoft, borderColor: colors.mist },
   wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm, alignItems: 'center' },
   cardTitle: { ...type.title3, color: colors.text },
   cardBody: { ...type.subhead, color: colors.textMuted, maxWidth: 640 },
@@ -412,7 +411,7 @@ const styles = StyleSheet.create({
   rowBtnQuiet: { backgroundColor: colors.tint },
   rowBtnText: { ...type.footnote, fontWeight: '600', color: colors.primaryText },
   tools: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.md },
-  dangerCard: { borderColor: colors.danger, gap: spacing.sm, marginTop: spacing.lg },
+  dangerCard: { gap: spacing.sm, marginTop: spacing.lg },
   headerActions: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
   editBtn: { minHeight: MIN_TOUCH, minWidth: MIN_TOUCH, justifyContent: 'center', alignItems: 'flex-end' },
   editText: { ...type.callout, fontWeight: '600', color: colors.text },

@@ -139,7 +139,7 @@ export default function Settings() {
         )}
       </Card>
 
-      <Card style={adminOn ? styles.adminOn : null}>
+      <Card tone={adminOn ? 'success' : undefined}>
         <View style={styles.adminHead}>
           <Text style={styles.h2}>Admin mode</Text>
           <View style={[styles.status, adminOn ? styles.statusOn : styles.statusOff]}>
@@ -204,7 +204,7 @@ export default function Settings() {
       </Card>
 
       {adminOn ? (
-        <Card style={styles.danger}>
+        <Card tone="danger">
           <Text style={[styles.h2, { color: colors.dangerText }]}>Danger zone</Text>
           <Text style={styles.muted}>Deletes every job, candidate and score, for everyone. This can’t be undone.</Text>
           <Button title="Reset all data" variant="danger" onPress={resetAll} loading={reset.isPending} />
@@ -244,8 +244,6 @@ const styles = StyleSheet.create({
   choiceText: { ...type.callout, color: colors.text, fontWeight: '600' },
   check: { ...type.title3, color: colors.primary },
   warn: { ...type.subhead, color: colors.warningText },
-  danger: { borderColor: colors.danger },
-  adminOn: { borderColor: colors.success },
   adminHead: {
     flexDirection: 'row',
     alignItems: 'center',

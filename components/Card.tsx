@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from 'react';
 import { Platform, Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withSpring } from 'react-native-reanimated';
-import { glassProps } from '../lib/glass';
+import { paneProps } from '../lib/glass';
 import { springs } from '../lib/motion';
 import { colors, radius, shadow, shadowRaised, spacing } from '../lib/theme';
 
@@ -12,12 +12,24 @@ interface Props {
   style?: StyleProp<ViewStyle>;
   onPress?: () => void;
   accessibilityLabel?: string;
-  /** Frosted glass, the same material as the header bar, instead of a solid surface. */
-  glass?: boolean;
+  /** A tinted card: red or green border, or an accent / revealed wash. */
+  tone?: Tone;
 }
 
-/** Rounded surface. With onPress it becomes a tappable card that presses in. */
-export function Card({ children, style, onPress, accessibilityLabel, glass }: Props) {
+type Tone = 'danger' | 'success' | 'accent' | 'revealed';
+const TONE: Record<Tone, ViewStyle> = {
+  danger: { borderColor: colors.danger },
+  success: { borderColor: colors.success },
+  accent: { backgroundColor: colors.primarySoft, borderColor: colors.mist },
+  revealed: { backgroundColor: colors.revealedSoft, borderColor: colors.revealed },
+};
+const web = Platform.OS === 'web';
+
+/**
+ * Rounded surface: frosted glass on web (the header bar's material), a solid card on
+ * native. With onPress it becomes a tappable card that presses in.
+ */
+export function Card({ children, style, onPress, accessibilityLabel, tone }: Props) {
   const reduce = useReducedMotion();
   const [hover, setHover] = useState(false);
   // 0 = resting, 1 = lifted (hover). Pressing squeezes to 0.98 like a key.
@@ -34,8 +46,10 @@ export function Card({ children, style, onPress, accessibilityLabel, glass }: Pr
     setHover(false);
     lift.set(withSpring(0, springs.snappy));
   };
-  const surface = glass ? [styles.card, styles.glass] : styles.card;
-  const material = glass ? glassProps('card', { pane: '' }) : {};
+  // On web the glass CSS draws the surface (tint, tone, hairline, shadow). The card only
+  // supplies its shape: a pressable card's styles end up inline, and would beat the CSS.
+  const surface = web ? styles.shape : [styles.shape, styles.solid, tone && TONE[tone]];
+  const material = paneProps(tone);
 
   if (!onPress) {
     return (
@@ -54,7 +68,7 @@ export function Card({ children, style, onPress, accessibilityLabel, glass }: Pr
       onHoverOut={hoverOut}
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel}
-      style={[surface, hover && !glass && shadowRaised, style, animated]}
+      style={[surface, hover && !web && shadowRaised, style, animated]}
     >
       {children}
     </AnimatedPressable>
@@ -62,15 +76,12 @@ export function Card({ children, style, onPress, accessibilityLabel, glass }: Pr
 }
 
 const styles = StyleSheet.create({
-  card: {
+  shape: { borderRadius: radius.lg, padding: spacing.xl, gap: spacing.sm },
+  // Native: a solid card.
+  solid: {
     backgroundColor: colors.card,
-    borderRadius: radius.lg,
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: colors.border,
-    padding: spacing.xl,
-    gap: spacing.sm,
     ...shadow,
   },
-  // Web: the glass CSS supplies tint, blur, edge and shadow. Native keeps the solid card.
-  glass: Platform.OS === 'web' ? { backgroundColor: undefined, borderWidth: 0, boxShadow: undefined } : {},
 });

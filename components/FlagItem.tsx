@@ -1,6 +1,7 @@
 import { StyleSheet, Text, View } from 'react-native';
 import { colors, radius, spacing, type } from '../lib/theme';
 import type { Severity } from '../shared/types';
+import { paneProps } from '../lib/glass';
 
 const tone: Record<Severity, { dot: string; label: string; fg: string; bg: string }> = {
   high: { dot: colors.danger, label: 'High', fg: colors.dangerText, bg: colors.dangerSoft },
@@ -11,7 +12,7 @@ const tone: Record<Severity, { dot: string; label: string; fg: string; bg: strin
 export function FlagItem({ severity, message }: { severity: Severity; message: string }) {
   const t = tone[severity];
   return (
-    <View style={styles.item} accessible accessibilityLabel={`${t.label}: ${message}`}>
+    <View {...paneProps()} style={styles.item} accessible accessibilityLabel={`${t.label}: ${message}`}>
       <View style={[styles.tag, { backgroundColor: t.bg }]}>
         <View style={[styles.dot, { backgroundColor: t.dot }]} />
         <Text style={[styles.tagText, { color: t.fg }]}>{t.label}</Text>

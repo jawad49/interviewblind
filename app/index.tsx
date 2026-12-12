@@ -111,7 +111,7 @@ function Section({
 
 function ExampleCard() {
   return (
-    <Card glass style={styles.example}>
+    <Card style={styles.example}>
       <View style={styles.exampleHead}>
         <Text style={styles.exampleTitle}>Same answers, scored twice</Text>
         <View style={styles.legend}>
@@ -237,7 +237,7 @@ export default function Home() {
           <View style={styles.bento}>
             {STEPS.map((s, i) => (
               <Appear key={s.title} index={i} style={styles.tileWrap}>
-                <Card glass style={styles.tile}>
+                <Card style={styles.tile}>
                   <StepVisual kind={s.kind} />
                   <Text style={styles.tileTitle}>{s.title}</Text>
                   <Text style={styles.tileBody}>{s.body}</Text>

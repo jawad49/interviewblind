@@ -71,7 +71,7 @@ export default function About() {
         </Text>
       </Card>
 
-      <Card style={styles.disclaimer}>
+      <Card tone="accent">
         <Text style={styles.h2}>A note on the results</Text>
         <Text style={styles.p}>
           This report shows patterns, not proof. With small panels and few candidates, differences can happen by
@@ -89,5 +89,4 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', gap: spacing.sm },
   bullet: { ...type.callout, color: colors.primary },
   item: { flex: 1, ...type.callout, color: colors.textMuted },
-  disclaimer: { backgroundColor: colors.primarySoft },
 });

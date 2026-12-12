@@ -1,9 +1,10 @@
 import { StyleSheet, Text, View } from 'react-native';
 import { colors, radius, shadow, spacing, type } from '../lib/theme';
+import { paneProps } from '../lib/glass';
 
 export function StatTile({ value, label, hint }: { value: string; label: string; hint?: string }) {
   return (
-    <View style={styles.tile} accessible accessibilityLabel={`${label}: ${value}`}>
+    <View {...paneProps()} style={styles.tile} accessible accessibilityLabel={`${label}: ${value}`}>
       <Text style={styles.label}>{label}</Text>
       <Text style={styles.value}>{value}</Text>
       {hint ? <Text style={styles.hint}>{hint}</Text> : null}

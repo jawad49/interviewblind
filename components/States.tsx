@@ -13,6 +13,7 @@ import { Appear } from '../lib/motion';
 import { colors, radius, spacing, type } from '../lib/theme';
 import { Button } from './Button';
 import { Spinner } from './Spinner';
+import { paneProps } from '../lib/glass';
 
 /**
  * Apple-style loading: the iPhone spinner with a quiet caption. It waits a
@@ -47,7 +48,7 @@ export function Skeleton({ width, height = 14, style }: { width: number | `${num
 /** Placeholder rows shaped like a grouped list, shown while a list loads. */
 export function SkeletonList({ rows = 3, label = 'Loading…' }: { rows?: number; label?: string }) {
   return (
-    <View style={styles.skelGroup} accessibilityRole="progressbar" accessibilityLabel={label}>
+    <View {...paneProps()} style={styles.skelGroup} accessibilityRole="progressbar" accessibilityLabel={label}>
       {Array.from({ length: rows }, (_, i) => (
         <View key={i} style={[styles.skelRow, i > 0 && styles.skelSep]}>
           <View style={{ flex: 1, gap: spacing.sm }}>

@@ -85,7 +85,7 @@ export default function ReportScreen() {
     <Screen back={{ label: 'Back to job', href: `/jobs/${jobId}` }} title="Bias-awareness report" subtitle={r.job.title}>
       <Stack.Screen options={{ title: 'Bias report' }} />
       {!revealed ? (
-        <Card style={styles.banner}>
+        <Card tone="revealed">
           <Text style={styles.bannerText}>Reveal identities to see how scores change.</Text>
           <Button title="Back to job" variant="secondary" onPress={() => router.push(`/jobs/${jobId}`)} />
         </Card>
@@ -239,7 +239,6 @@ const styles = StyleSheet.create({
   finding: { borderRadius: radius.xl, padding: spacing.xxl, gap: spacing.sm, borderWidth: 0 },
   findingLabel: { ...type.eyebrow, color: colors.accent },
   findingText: { ...type.title1, color: colors.text },
-  banner: { backgroundColor: colors.revealedSoft, borderColor: colors.revealed },
   bannerText: { ...type.headline, color: colors.revealedText },
   rankHead: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   rankRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingVertical: spacing.xs },

@@ -28,6 +28,24 @@ const variants = (Object.keys(GLASS_BLUR) as GlassVariant[])
   )
   .join('\n');
 
+/*
+ * Light around the pointer (components/CursorGlow.tsx): a blue source centred on the
+ * cursor, with purple, pink and teal scattered around it, each fading out smoothly.
+ * Offsets in px from the cursor, then radius.
+ */
+const LOBES: [color: string, dx: number, dy: number, r: number][] = [
+  ['lightBlue', 0, 0, 460],
+  ['lightPurple', 230, -170, 520],
+  ['lightPink', 190, 210, 460],
+  ['lightTeal', -230, 190, 480],
+];
+const at = (d: number, axis: 'x' | 'y') => `calc(var(--m${axis}, -4000px) + ${d}px)`;
+const lobe = ([c, dx, dy, r]: (typeof LOBES)[number]) =>
+  `radial-gradient(circle ${r}px at ${at(dx, 'x')} ${at(dy, 'y')}, var(--c-${c}) 0%, ` +
+  `color-mix(in srgb, var(--c-${c}) 55%, transparent) 30%, ` +
+  `color-mix(in srgb, var(--c-${c}) 18%, transparent) 65%, transparent 100%)`;
+const CURSOR_LIGHT_CSS = `:root [data-cursorglow] { background: ${LOBES.map(lobe).join(', ')}; }`;
+
 export const GLASS_CSS = `
 ${variants}
 
@@ -121,26 +139,23 @@ ${variants}
 :root [data-glass="button"]::before,
 :root [data-glass="button"]::after { display: none; }
 
-/* Light coming from the pointer (components/CursorGlow.tsx): both layers are centred on
-   the cursor, brightest there and fading out smoothly, like a soft light source. */
-:root [data-cursorglow] {
-  --p: var(--mx, -2000px) var(--my, -2000px);
-  background:
-    radial-gradient(circle 200px at var(--p),
-      var(--c-cursorGlowA) 0%,
-      color-mix(in srgb, var(--c-cursorGlowA) 45%, transparent) 30%,
-      color-mix(in srgb, var(--c-cursorGlowA) 12%, transparent) 65%,
-      transparent 100%),
-    radial-gradient(circle 460px at var(--p),
-      var(--c-cursorGlowB) 0%,
-      color-mix(in srgb, var(--c-cursorGlowB) 50%, transparent) 35%,
-      color-mix(in srgb, var(--c-cursorGlowB) 15%, transparent) 70%,
-      transparent 100%);
-}
+${CURSOR_LIGHT_CSS}
 
 /* Page scroll views: React Native Web gives them translateZ(0), which (in Safari
    especially) keeps the glass inside from seeing the pointer light behind them. */
 :root [data-pagescroll] { transform: none; }
+
+/* Tinted panes keep their meaning: a danger or success border, an accent or revealed wash. */
+:root [data-glass][data-pane][data-tone="danger"] { border: 1px solid var(--c-danger); }
+:root [data-glass][data-pane][data-tone="success"] { border: 1px solid var(--c-success); }
+:root [data-glass][data-pane][data-tone="accent"] {
+  background-image: linear-gradient(var(--c-primarySoft), var(--c-primarySoft));
+  border-color: var(--c-mist);
+}
+:root [data-glass][data-pane][data-tone="revealed"] {
+  background-image: linear-gradient(var(--c-revealedSoft), var(--c-revealedSoft));
+  border-color: var(--c-revealed);
+}
 
 /* Dimmed, slightly blurred backdrop behind dialogs. */
 :root [data-dim] {
@@ -190,6 +205,11 @@ export function glassProps(variant: GlassVariant, extra: Record<string, string> 
   if (Platform.OS !== 'web') return {};
   const props: DataProps = { dataSet: { glass: variant, ...extra } };
   return props;
+}
+
+/** Props for a content pane: the frosted card material, optionally tinted (see `data-tone`). */
+export function paneProps(tone?: string): object {
+  return glassProps('card', tone ? { pane: '', tone } : { pane: '' });
 }
 
 export function dataProps(data: Record<string, string>): object {

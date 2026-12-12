@@ -12,6 +12,7 @@ import Animated, {
 } from 'react-native-reanimated';
 import { colors, radius, shadow, spacing, type } from '../lib/theme';
 import { Icon } from './Icon';
+import { paneProps } from '../lib/glass';
 
 /** Width of the red delete action, as in iOS lists. */
 const ACTION_WIDTH = 76;
@@ -85,7 +86,9 @@ export function Group({ children, style }: { children: ReactNode; style?: StyleP
   const value = useMemo(() => ({ openId, setOpenId }), [openId]);
   return (
     <OpenRow.Provider value={value}>
-      <View style={[styles.group, style]}>{children}</View>
+      <View {...paneProps()} style={[styles.group, style]}>
+        {children}
+      </View>
     </OpenRow.Provider>
   );
 }
