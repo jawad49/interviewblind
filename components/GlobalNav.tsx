@@ -82,7 +82,7 @@ export function ThemeToggle() {
       return;
     }
     if (reduce) return;
-    spin.set(withSequence(withTiming(0, { duration: 0 }), withSpring(1, { duration: 650, dampingRatio: 0.62 })));
+    spin.set(withSequence(withTiming(0, { duration: 0 }), withSpring(1, { duration: 1100, dampingRatio: 0.7 })));
   }, [resolved, reduce, spin]);
 
   const iconStyle = useAnimatedStyle(() => ({
