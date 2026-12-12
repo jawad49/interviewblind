@@ -11,9 +11,9 @@ let repaint: (() => void) | null = null;
  * touch screens have no pointer to follow.
  *
  * Each colour lobe chases the cursor at its own speed, so moving streams the colours apart
- * and they gather back round the cursor when it stops. The arrangement turns as the cursor
- * travels, the hue drifts with where it is on the page, and the light brightens while it
- * moves. With reduced motion the lobes sit still around the cursor.
+ * and they gather back round the cursor when it stops. The arrangement itself stays fixed
+ * (it never rotates), the hue drifts with where the cursor is on the page, and the light
+ * brightens while it moves. With reduced motion the lobes sit still around the cursor.
  *
  * Values are written to the glow layers themselves, not the root, so each frame restyles
  * only those layers.
@@ -29,16 +29,13 @@ export function useCursorTracking() {
     let lastX = OFF;
     let lastY = OFF;
     let active = false; // pointer inside the window
-    let spin = 0; // radians: the lobes' arrangement turns as the cursor travels
     let speed = 0; // smoothed px per frame
     let hue = 0;
     let frame = 0;
 
     const targetOf = (i: number) => {
       const { dx, dy } = LOBES[i];
-      const c = Math.cos(spin);
-      const s = Math.sin(spin);
-      return { x: cx + dx * c - dy * s, y: cy + dx * s + dy * c };
+      return { x: cx + dx, y: cy + dy };
     };
 
     const write = () => {
@@ -61,7 +58,6 @@ export function useCursorTracking() {
       lastY = cy;
       speed = speed * 0.85 + moved * 0.15;
       let busy = speed > 0.05;
-      if (!reduce) spin += moved * 0.004;
       // Across the page the hues drift by up to ±40°: left/top cooler, right/bottom warmer.
       const hueTarget = active ? ((cx / window.innerWidth - 0.5) * 60 + (cy / window.innerHeight - 0.5) * 20) : 0;
       hue += (hueTarget - hue) * (reduce ? 1 : 0.08);
