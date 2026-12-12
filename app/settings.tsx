@@ -11,7 +11,7 @@ import { ApiError, apiBase, apiBaseMissing } from '../lib/api';
 import { confirmAsync, notify } from '../lib/confirm';
 import { useInterviewers, useJobs, useReset } from '../lib/queries';
 import { useSession } from '../lib/session';
-import { colors, font, MIN_TOUCH, radius, spacing } from '../lib/theme';
+import { colors, MIN_TOUCH, radius, spacing, type } from '../lib/theme';
 
 function Choice({ label, selected, onPress, hint }: { label: string; selected: boolean; onPress: () => void; hint?: string }) {
   return (
@@ -152,10 +152,10 @@ export default function Settings() {
 }
 
 const styles = StyleSheet.create({
-  h2: { fontSize: font.lg, fontWeight: '700', color: colors.text },
-  muted: { fontSize: font.sm, color: colors.textMuted },
-  label: { fontSize: font.sm, fontWeight: '700', color: colors.text, marginTop: spacing.sm },
-  hint: { fontSize: font.xs, color: colors.textMuted },
+  h2: { ...type.title3, color: colors.text },
+  muted: { ...type.subhead, color: colors.textMuted },
+  label: { ...type.footnote, fontWeight: '600', color: colors.text, marginTop: spacing.sm },
+  hint: { ...type.caption, color: colors.textMuted },
   row: { flexDirection: 'row', gap: spacing.md, flexWrap: 'wrap' },
   choice: {
     minHeight: MIN_TOUCH,
@@ -170,8 +170,8 @@ const styles = StyleSheet.create({
     backgroundColor: colors.card,
   },
   choiceOn: { borderColor: colors.primary, backgroundColor: colors.primarySoft },
-  choiceText: { fontSize: font.md, color: colors.text, fontWeight: '600' },
-  check: { fontSize: font.lg, color: colors.primary, fontWeight: '700' },
-  warn: { fontSize: font.sm, color: colors.warningText },
+  choiceText: { ...type.callout, color: colors.text, fontWeight: '600' },
+  check: { ...type.title3, color: colors.primary },
+  warn: { ...type.subhead, color: colors.warningText },
   danger: { borderColor: colors.danger },
 });

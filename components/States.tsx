@@ -1,12 +1,13 @@
 import type { ReactNode } from 'react';
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
-import { colors, font, spacing } from '../lib/theme';
+import { Appear } from '../lib/motion';
+import { colors, spacing, type } from '../lib/theme';
 import { Button } from './Button';
 
 export function Loading({ label = 'Loading…' }: { label?: string }) {
   return (
     <View style={styles.center} accessibilityRole="progressbar" accessibilityLabel={label}>
-      <ActivityIndicator size="large" color={colors.primary} />
+      <ActivityIndicator color={colors.textMuted} />
       <Text style={styles.muted}>{label}</Text>
     </View>
   );
@@ -15,27 +16,32 @@ export function Loading({ label = 'Loading…' }: { label?: string }) {
 export function ErrorView({ error, onRetry }: { error: unknown; onRetry?: () => void }) {
   const message = error instanceof Error ? error.message : 'Something went wrong.';
   return (
-    <View style={styles.center} accessibilityRole="alert">
-      <Text style={styles.errorTitle}>Something went wrong</Text>
-      <Text style={styles.muted}>{message}</Text>
-      {onRetry ? <Button title="Retry" onPress={onRetry} variant="secondary" /> : null}
-    </View>
+    <Appear style={styles.center}>
+      <View accessibilityRole="alert" style={styles.inner}>
+        <Text style={styles.title}>Something went wrong</Text>
+        <Text style={styles.muted}>{message}</Text>
+        {onRetry ? <Button title="Try again" onPress={onRetry} variant="secondary" style={styles.centered} /> : null}
+      </View>
+    </Appear>
   );
 }
 
 export function EmptyState({ title, message, action }: { title: string; message?: string; action?: ReactNode }) {
   return (
-    <View style={styles.center}>
-      <Text style={styles.title}>{title}</Text>
-      {message ? <Text style={styles.muted}>{message}</Text> : null}
-      {action}
-    </View>
+    <Appear style={styles.center}>
+      <View style={styles.inner}>
+        <Text style={styles.title}>{title}</Text>
+        {message ? <Text style={styles.muted}>{message}</Text> : null}
+        {action ? <View style={styles.centered}>{action}</View> : null}
+      </View>
+    </Appear>
   );
 }
 
 const styles = StyleSheet.create({
-  center: { alignItems: 'center', justifyContent: 'center', gap: spacing.md, padding: spacing.xl },
-  title: { fontSize: font.lg, fontWeight: '700', color: colors.text, textAlign: 'center' },
-  errorTitle: { fontSize: font.lg, fontWeight: '700', color: colors.dangerText, textAlign: 'center' },
-  muted: { fontSize: font.sm, color: colors.textMuted, textAlign: 'center' },
+  center: { alignItems: 'center', justifyContent: 'center', gap: spacing.md, padding: spacing.xxl, flexGrow: 1 },
+  inner: { alignItems: 'center', gap: spacing.sm, maxWidth: 420 },
+  centered: { alignSelf: 'center', marginTop: spacing.sm },
+  title: { ...type.title3, color: colors.text, textAlign: 'center' },
+  muted: { ...type.subhead, color: colors.textMuted, textAlign: 'center' },
 });

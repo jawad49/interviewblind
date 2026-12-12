@@ -6,7 +6,7 @@ import { Card } from '../../components/Card';
 import { Screen } from '../../components/Screen';
 import { TextField } from '../../components/TextField';
 import { useCreateJob } from '../../lib/queries';
-import { colors, font, spacing } from '../../lib/theme';
+import { colors, spacing, type } from '../../lib/theme';
 import { createJobSchema } from '../../shared/schemas';
 
 const LEVELS = ['1', '2', '3', '4', '5'] as const;
@@ -182,11 +182,11 @@ export default function NewJob() {
 }
 
 const styles = StyleSheet.create({
-  h2: { fontSize: font.lg, fontWeight: '700', color: colors.text },
-  h3: { fontSize: font.md, fontWeight: '700', color: colors.text },
-  label: { fontSize: font.sm, fontWeight: '700', color: colors.text, marginTop: spacing.sm },
+  h2: { ...type.title3, color: colors.text },
+  h3: { ...type.headline, color: colors.text },
+  label: { ...type.footnote, fontWeight: '600', color: colors.text, marginTop: spacing.sm },
   sectionHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: spacing.md },
-  total: { fontSize: font.sm, fontWeight: '700' },
-  issue: { fontSize: font.sm, color: colors.warningText },
-  error: { fontSize: font.sm, color: colors.dangerText, fontWeight: '600' },
+  total: { ...type.footnote, fontWeight: '600' },
+  issue: { ...type.subhead, color: colors.warningText },
+  error: { ...type.subhead, color: colors.dangerText, fontWeight: '600' },
 });

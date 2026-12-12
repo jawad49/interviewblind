@@ -1,11 +1,12 @@
 import { StyleSheet, Text, View } from 'react-native';
-import { colors, font, radius, shadow, spacing } from '../lib/theme';
+import { colors, radius, shadow, spacing, type } from '../lib/theme';
 
-export function StatTile({ value, label }: { value: string; label: string }) {
+export function StatTile({ value, label, hint }: { value: string; label: string; hint?: string }) {
   return (
     <View style={styles.tile} accessible accessibilityLabel={`${label}: ${value}`}>
-      <Text style={styles.value}>{value}</Text>
       <Text style={styles.label}>{label}</Text>
+      <Text style={styles.value}>{value}</Text>
+      {hint ? <Text style={styles.hint}>{hint}</Text> : null}
     </View>
   );
 }
@@ -13,15 +14,16 @@ export function StatTile({ value, label }: { value: string; label: string }) {
 const styles = StyleSheet.create({
   tile: {
     flexGrow: 1,
-    flexBasis: 140,
+    flexBasis: 150,
     backgroundColor: colors.card,
-    borderRadius: radius.md,
-    borderWidth: 1,
+    borderRadius: radius.lg,
+    borderWidth: StyleSheet.hairlineWidth,
     borderColor: colors.border,
-    padding: spacing.lg,
-    gap: spacing.xs,
+    padding: spacing.lg + 2,
+    gap: 2,
     ...shadow,
   },
-  value: { fontSize: font.xxl, fontWeight: '700', color: colors.text },
-  label: { fontSize: font.sm, color: colors.textMuted },
+  label: { ...type.footnote, fontWeight: '500', color: colors.textMuted },
+  value: { ...type.largeTitle, color: colors.text, fontVariant: ['tabular-nums'] },
+  hint: { ...type.caption, color: colors.textFaint },
 });

@@ -1,18 +1,45 @@
 import { router, Stack, useLocalSearchParams } from 'expo-router';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { Avatar } from '../../../components/Avatar';
-import { Badge } from '../../../components/Badge';
+import { Badge, StagePill } from '../../../components/Badge';
 import { Button } from '../../../components/Button';
 import { Card } from '../../../components/Card';
+import { Group, Row, SectionHeader } from '../../../components/List';
+import { ProgressBar } from '../../../components/ProgressBar';
 import { Screen } from '../../../components/Screen';
 import { EmptyState, ErrorView, Loading } from '../../../components/States';
 import { ApiError } from '../../../lib/api';
 import { confirmAsync, notify } from '../../../lib/confirm';
+import { Appear } from '../../../lib/motion';
 import { useCandidates, useEvaluations, useJob, useReveal } from '../../../lib/queries';
 import { useSession } from '../../../lib/session';
-import { colors, font, MIN_TOUCH, radius, spacing } from '../../../lib/theme';
+import { colors, MIN_TOUCH, radius, spacing, type } from '../../../lib/theme';
+
+const STEPS = ['Score blind', 'Reveal', 'See what changed'];
+
+function Journey({ current }: { current: 0 | 1 | 2 }) {
+  return (
+    <View style={styles.journey} accessibilityLabel={`Step ${current + 1} of 3: ${STEPS[current]}`}>
+      {STEPS.map((s, i) => {
+        const done = i < current;
+        const on = i === current;
+        return (
+          <View key={s} style={styles.jStep}>
+            <View style={[styles.jDot, done && styles.jDotDone, on && styles.jDotOn]}>
+              <Text style={[styles.jDotText, (done || on) && { color: colors.primaryText }]}>{done ? '✓' : i + 1}</Text>
+            </View>
+            <Text style={[styles.jLabel, on && styles.jLabelOn]}>{s}</Text>
+            {i < STEPS.length - 1 ? <View style={[styles.jLine, done && { backgroundColor: colors.primary }]} /> : null}
+          </View>
+        );
+      })}
+    </View>
+  );
+}
 
 export default function JobDashboard() {
+  const { width } = useWindowDimensions();
+  const narrow = width < 600;
   const { jobId } = useLocalSearchParams<{ jobId: string }>();
   const { getInterviewerId, setInterviewerId, ready } = useSession();
   const job = useJob(jobId);
@@ -50,8 +77,8 @@ export default function JobDashboard() {
   const list = candidates.data?.candidates ?? [];
   const total = list.length * interviewers.length;
   const done = allEvals.data?.length ?? 0;
-  const pct = total === 0 ? 0 : Math.min(100, Math.round((done / total) * 100));
   const myDone = new Set((myEvals.data ?? []).map((e) => e.candidateId));
+  const mineLeft = list.length - myDone.size;
 
   async function doReveal() {
     const ok = await confirmAsync(
@@ -76,135 +103,224 @@ export default function JobDashboard() {
   return (
     <Screen>
       <Stack.Screen options={{ title: job.data.job.title }} />
-      <View style={styles.header}>
-        <View style={{ flex: 1, gap: spacing.xs }}>
-          <Text style={styles.title} accessibilityRole="header">
-            {job.data.job.title}
-          </Text>
-          {job.data.job.description ? <Text style={styles.muted}>{job.data.job.description}</Text> : null}
-        </View>
-        <View style={[styles.stage, blind ? styles.stageBlind : styles.stageRevealed]} accessibilityLabel={`Stage: ${phaseWord}`}>
-          <Text style={[styles.stageText, { color: blind ? colors.textMuted : colors.revealedText }]}>
-            {blind ? '🔒 BLIND' : '👁 REVEALED'}
-          </Text>
-        </View>
-      </View>
+
+      <Appear style={styles.header}>
+        <StagePill stage={stage} large />
+        <Text style={styles.title} accessibilityRole="header">
+          {job.data.job.title}
+        </Text>
+        {job.data.job.description ? <Text style={styles.desc}>{job.data.job.description}</Text> : null}
+        {me ? (
+          <Pressable
+            onPress={() => router.push(`/settings?jobId=${jobId}`)}
+            accessibilityRole="button"
+            accessibilityLabel={`You are ${me.name}. Change`}
+            style={styles.me}
+          >
+            <Avatar revealed name={me.name} size={24} />
+            <Text style={styles.meText}>
+              Scoring as <Text style={{ fontWeight: '600' }}>{me.name}</Text>
+            </Text>
+            <Text style={styles.meChange}>Change</Text>
+          </Pressable>
+        ) : null}
+      </Appear>
 
       {ready && !me ? (
-        <Card style={styles.banner}>
-          <Text style={styles.bannerTitle}>Choose who you are</Text>
-          <Text style={styles.muted}>Pick your name so your scores are saved under the right interviewer.</Text>
-          {interviewers.length === 0 ? (
-            <Button title="Add interviewers" onPress={() => router.push(`/jobs/${jobId}/interviewers`)} />
-          ) : (
-            <View style={styles.wrap}>
-              {interviewers.map((i) => (
-                <Button key={i.id} title={i.name} variant="secondary" onPress={() => setInterviewerId(jobId, i.id)} />
-              ))}
-            </View>
-          )}
-        </Card>
-      ) : me ? (
-        <Pressable
-          onPress={() => router.push(`/settings?jobId=${jobId}`)}
-          accessibilityRole="button"
-          accessibilityLabel={`You are ${me.name}. Change`}
-          style={styles.chip}
-        >
-          <Text style={styles.chipText}>You are: {me.name} ▾</Text>
-        </Pressable>
+        <Appear index={1}>
+          <Card style={styles.who}>
+            <Text style={styles.cardTitle}>Who are you?</Text>
+            <Text style={styles.cardBody}>Pick your name so your scores are saved under the right interviewer.</Text>
+            {interviewers.length === 0 ? (
+              <Button title="Add interviewers" onPress={() => router.push(`/jobs/${jobId}/interviewers`)} />
+            ) : (
+              <View style={styles.wrap}>
+                {interviewers.map((i) => (
+                  <Button key={i.id} title={i.name} variant="secondary" onPress={() => setInterviewerId(jobId, i.id)} />
+                ))}
+              </View>
+            )}
+          </Card>
+        </Appear>
       ) : null}
 
-      <Card>
-        <Text style={styles.progressLabel}>
-          {blind ? 'Blind' : 'Revealed'} evaluations: {done} / {total}
-        </Text>
-        <View style={styles.track} accessibilityRole="progressbar" accessibilityValue={{ min: 0, max: 100, now: pct }}>
-          <View style={[styles.fill, { width: `${pct}%` }]} />
-        </View>
-        {!blind ? <Text style={styles.muted}>Blind scores are locked. Everyone scores again now that profiles are visible.</Text> : null}
-      </Card>
+      <Appear index={2}>
+        <Card style={styles.journeyCard}>
+          <Journey current={blind ? 0 : 2} />
+          <View style={styles.divider} />
+          <Text style={styles.cardTitle}>
+            {blind ? 'Score every candidate without knowing who they are' : 'Score again, now with profiles visible'}
+          </Text>
+          <Text style={styles.cardBody}>
+            {blind
+              ? 'Read each answer and score it against the rubric. When the whole panel is done, the facilitator reveals identities.'
+              : 'Blind scores are locked. Each interviewer scores the same answers again, then the report compares both rounds.'}
+          </Text>
+          <View style={styles.progressRow}>
+            <View style={{ flex: 1 }}>
+              <ProgressBar value={total === 0 ? 0 : done / total} />
+            </View>
+            <Text style={styles.progressText}>
+              {done} of {total} {phaseWord} scores
+            </Text>
+          </View>
+          <View style={[styles.wrap, { marginTop: spacing.xs }]}>
+            {blind ? (
+              <>
+                <Button title="Reveal identities" variant="danger" onPress={doReveal} loading={reveal.isPending} />
+                <Text style={styles.footnote}>Facilitator only · can’t be undone</Text>
+              </>
+            ) : (
+              <Button title="View bias report" onPress={() => router.push(`/jobs/${jobId}/report`)} />
+            )}
+          </View>
+        </Card>
+      </Appear>
 
-      <View style={styles.wrap}>
-        {blind ? (
-          <Button title="+ Add candidate" variant="secondary" onPress={() => router.push(`/jobs/${jobId}/candidates/new`)} />
-        ) : null}
-        <Button title="Manage interviewers" variant="secondary" onPress={() => router.push(`/jobs/${jobId}/interviewers`)} />
-        <Button title="Compare scores" variant="secondary" onPress={() => router.push(`/jobs/${jobId}/compare`)} />
-        <Button title="Bias report" variant="secondary" onPress={() => router.push(`/jobs/${jobId}/report`)} />
-        {blind ? <Button title="Reveal identities" variant="danger" onPress={doReveal} loading={reveal.isPending} /> : null}
-      </View>
-
-      <Text style={styles.h2} accessibilityRole="header">
-        Candidates
-      </Text>
+      <SectionHeader
+        title="Candidates"
+        action={
+          me && list.length > 0 ? (
+            <Text style={styles.footnote}>{mineLeft === 0 ? 'You have scored everyone' : `${mineLeft} left for you`}</Text>
+          ) : undefined
+        }
+      />
       {list.length === 0 ? (
-        <EmptyState title="No candidates yet" message={blind ? 'Add a candidate to start screening.' : 'No candidates were added.'} />
+        <EmptyState
+          title="No candidates yet"
+          message={blind ? 'Add a candidate to start screening.' : 'No candidates were added.'}
+          action={blind ? <Button title="Add candidate" onPress={() => router.push(`/jobs/${jobId}/candidates/new`)} /> : undefined}
+        />
       ) : (
-        list.map((c) => {
-          const scored = myDone.has(c.id);
-          return (
-            <Card key={c.id}>
-              <View style={styles.cardRow}>
-                {c.revealed ? <Avatar revealed name={c.fullName} color={c.avatarColor} /> : <Avatar revealed={false} />}
-                <View style={{ flex: 1, gap: spacing.xs }}>
-                  {c.revealed ? (
-                    <>
-                      <Text style={styles.name}>{c.fullName}</Text>
-                      <Text style={styles.muted}>
-                        {c.anonCode} · {c.gender}
-                      </Text>
-                      <Text style={styles.muted}>{c.university}</Text>
-                      <Badge label={c.universityTier === 'elite' ? 'Elite university' : 'Standard university'} tone={c.universityTier} />
-                    </>
-                  ) : (
-                    <Text style={styles.name}>{c.anonCode}</Text>
-                  )}
-                  {me ? (
-                    <Text style={[styles.muted, scored && { color: colors.successText, fontWeight: '600' }]}>
-                      Your {phaseWord} score: {scored ? 'done ✔' : 'not done'}
-                    </Text>
-                  ) : null}
-                </View>
-                <Button
-                  title={scored ? 'Update scores' : 'Evaluate'}
-                  variant={scored ? 'secondary' : 'primary'}
-                  accessibilityLabel={`${scored ? 'Update scores for' : 'Evaluate'} ${c.anonCode}`}
+        <Appear index={3}>
+          <Group>
+            {list.map((c, i) => {
+              const scored = myDone.has(c.id);
+              return (
+                <Row
+                  key={c.id}
+                  first={i === 0}
                   onPress={() => router.push(`/jobs/${jobId}/evaluate/${c.id}`)}
-                />
-              </View>
-            </Card>
-          );
-        })
+                  accessibilityLabel={`${scored ? 'Edit scores for' : 'Score'} ${c.anonCode}`}
+                  right={
+                    narrow ? (
+                      <Text style={[styles.status, scored && styles.statusDone]}>{scored ? '✓' : 'Score ›'}</Text>
+                    ) : (
+                      <View style={styles.rowRight}>
+                        {me ? (
+                          <Text style={[styles.status, scored && styles.statusDone]}>{scored ? '✓ Scored' : 'Not scored'}</Text>
+                        ) : null}
+                        <View style={[styles.rowBtn, scored && styles.rowBtnQuiet]}>
+                          <Text style={[styles.rowBtnText, scored && { color: colors.text }]}>{scored ? 'Edit' : 'Score'}</Text>
+                        </View>
+                      </View>
+                    )
+                  }
+                >
+                  <View style={styles.cand}>
+                    {c.revealed ? <Avatar revealed name={c.fullName} /> : <Avatar revealed={false} />}
+                    <View style={{ flex: 1, gap: 2 }}>
+                      {c.revealed ? (
+                        <>
+                          <Text style={styles.candName}>{c.fullName}</Text>
+                          <Text style={styles.candMeta} numberOfLines={1}>
+                            {c.anonCode} · {c.gender} · {c.university}
+                          </Text>
+                          <Badge label={c.universityTier === 'elite' ? 'Elite university' : 'Standard university'} tone={c.universityTier} />
+                        </>
+                      ) : (
+                        <>
+                          <Text style={styles.candName}>{c.anonCode}</Text>
+                          <Text style={styles.candMeta}>Identity hidden</Text>
+                        </>
+                      )}
+                    </View>
+                  </View>
+                </Row>
+              );
+            })}
+          </Group>
+        </Appear>
       )}
+
+      <SectionHeader title="More" />
+      <Appear index={4} style={styles.tools}>
+        <Tool title="Compare scores" body="Every interviewer's scores side by side." onPress={() => router.push(`/jobs/${jobId}/compare`)} />
+        <Tool title="Bias report" body="How scores and rankings moved." onPress={() => router.push(`/jobs/${jobId}/report`)} />
+        <Tool title="Interviewers" body={`${interviewers.length} on the panel.`} onPress={() => router.push(`/jobs/${jobId}/interviewers`)} />
+        {blind ? (
+          <Tool title="Add candidate" body="Answers stay anonymous." onPress={() => router.push(`/jobs/${jobId}/candidates/new`)} />
+        ) : null}
+      </Appear>
     </Screen>
   );
 }
 
+function Tool({ title, body, onPress }: { title: string; body: string; onPress: () => void }) {
+  return (
+    <Card onPress={onPress} accessibilityLabel={title} style={styles.tool}>
+      <Text style={styles.toolTitle}>{title} ›</Text>
+      <Text style={styles.footnote}>{body}</Text>
+    </Card>
+  );
+}
+
 const styles = StyleSheet.create({
-  header: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.md },
-  title: { fontSize: font.xl, fontWeight: '700', color: colors.text },
-  muted: { fontSize: font.sm, color: colors.textMuted },
-  h2: { fontSize: font.lg, fontWeight: '700', color: colors.text },
-  stage: { borderRadius: radius.pill, paddingHorizontal: spacing.lg, paddingVertical: spacing.sm },
-  stageBlind: { backgroundColor: colors.blindSoft },
-  stageRevealed: { backgroundColor: colors.revealedSoft },
-  stageText: { fontSize: font.md, fontWeight: '800' },
-  banner: { backgroundColor: colors.revealedSoft, borderColor: colors.revealed },
-  bannerTitle: { fontSize: font.md, fontWeight: '700', color: colors.revealedText },
-  wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
-  chip: {
+  header: { gap: spacing.sm },
+  title: { ...type.largeTitle, color: colors.text },
+  desc: { ...type.body, color: colors.textMuted, maxWidth: 680 },
+  me: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
     alignSelf: 'flex-start',
     minHeight: MIN_TOUCH,
-    justifyContent: 'center',
-    paddingHorizontal: spacing.lg,
+    paddingLeft: spacing.sm,
+    paddingRight: spacing.md + 2,
     borderRadius: radius.pill,
-    backgroundColor: colors.primarySoft,
+    backgroundColor: colors.card,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: colors.border,
+    marginTop: spacing.xs,
   },
-  chipText: { fontSize: font.sm, fontWeight: '700', color: colors.primary },
-  progressLabel: { fontSize: font.md, fontWeight: '700', color: colors.text },
-  track: { height: 12, backgroundColor: colors.blindSoft, borderRadius: radius.pill, overflow: 'hidden' },
-  fill: { height: '100%', backgroundColor: colors.primary, borderRadius: radius.pill },
-  cardRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, flexWrap: 'wrap' },
-  name: { fontSize: font.md, fontWeight: '700', color: colors.text },
+  meText: { ...type.subhead, color: colors.text },
+  meChange: { ...type.subhead, color: colors.textMuted, textDecorationLine: 'underline' },
+  who: { backgroundColor: colors.primarySoft, borderColor: colors.mist },
+  wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm, alignItems: 'center' },
+  cardTitle: { ...type.title3, color: colors.text },
+  cardBody: { ...type.subhead, color: colors.textMuted, maxWidth: 640 },
+  journeyCard: { gap: spacing.md },
+  journey: { flexDirection: 'row' },
+  jStep: { flex: 1, alignItems: 'center', gap: spacing.sm, position: 'relative' },
+  jDot: {
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    backgroundColor: colors.blindSoft,
+    alignItems: 'center',
+    justifyContent: 'center',
+    zIndex: 1,
+  },
+  jDotOn: { backgroundColor: colors.primary, boxShadow: '0px 0px 0px 5px rgba(194, 223, 227, 0.7)' },
+  jDotDone: { backgroundColor: colors.textMuted },
+  jDotText: { ...type.footnote, fontWeight: '700', color: colors.textMuted },
+  jLabel: { ...type.footnote, color: colors.textFaint, textAlign: 'center' },
+  jLabelOn: { color: colors.text, fontWeight: '600' },
+  jLine: { position: 'absolute', top: 15, left: '60%', right: '-40%', height: 2, borderRadius: 1, backgroundColor: colors.blindSoft },
+  divider: { height: StyleSheet.hairlineWidth, backgroundColor: colors.hairline, marginVertical: spacing.xs },
+  progressRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, flexWrap: 'wrap' },
+  progressText: { ...type.footnote, color: colors.textMuted, fontVariant: ['tabular-nums'] },
+  footnote: { ...type.footnote, color: colors.textMuted },
+  cand: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
+  candName: { ...type.headline, color: colors.text },
+  candMeta: { ...type.footnote, color: colors.textMuted },
+  rowRight: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
+  status: { ...type.footnote, color: colors.textFaint },
+  statusDone: { color: colors.successText, fontWeight: '600' },
+  rowBtn: { backgroundColor: colors.primary, borderRadius: radius.pill, paddingHorizontal: spacing.lg, paddingVertical: 7 },
+  rowBtnQuiet: { backgroundColor: colors.tint },
+  rowBtnText: { ...type.footnote, fontWeight: '600', color: colors.primaryText },
+  tools: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.md },
+  tool: { flexGrow: 1, flexBasis: 200, gap: 4, padding: spacing.lg + 2 },
+  toolTitle: { ...type.headline, color: colors.text },
 });

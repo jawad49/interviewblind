@@ -1,5 +1,6 @@
+import { useState } from 'react';
 import { StyleSheet, Text, TextInput, View } from 'react-native';
-import { colors, font, MIN_TOUCH, radius, spacing } from '../lib/theme';
+import { colors, MIN_TOUCH, radius, spacing, type } from '../lib/theme';
 
 interface Props {
   label: string;
@@ -33,8 +34,11 @@ export function TextField({
   keyboardType,
   autoCapitalize,
 }: Props) {
+  const [focused, setFocused] = useState(false);
   const len = value.trim().length;
   const short = minLength !== undefined && len < minLength;
+  const counter = showCounter || minLength !== undefined;
+  const footer = error ?? hint;
   return (
     <View style={styles.wrap}>
       <Text style={styles.label}>{label}</Text>
@@ -42,7 +46,7 @@ export function TextField({
         value={value}
         onChangeText={onChangeText}
         placeholder={placeholder}
-        placeholderTextColor={colors.blind}
+        placeholderTextColor={colors.textFaint}
         multiline={multiline}
         secureTextEntry={secureTextEntry}
         maxLength={maxLength}
@@ -50,37 +54,50 @@ export function TextField({
         autoCapitalize={autoCapitalize}
         autoCorrect={false}
         accessibilityLabel={label}
-        style={[styles.input, multiline && styles.multiline, !!error && { borderColor: colors.danger }]}
+        onFocus={() => setFocused(true)}
+        onBlur={() => setFocused(false)}
+        style={[
+          styles.input,
+          multiline && styles.multiline,
+          focused && styles.focused,
+          !!error && { borderColor: colors.danger },
+        ]}
       />
-      <View style={styles.footer}>
-        <Text style={[styles.small, error ? { color: colors.dangerText } : null, { flex: 1 }]}>
-          {error ?? hint ?? ' '}
-        </Text>
-        {showCounter ? (
-          <Text style={[styles.small, short && { color: colors.warningText }]}>
-            {minLength !== undefined ? (short ? `${len} / ${minLength} min` : `${len}`) : maxLength ? `${len} / ${maxLength}` : len}
-          </Text>
-        ) : null}
-      </View>
+      {footer || counter ? (
+        <View style={styles.footer}>
+          <Text style={[styles.small, error ? { color: colors.dangerText } : null, { flex: 1 }]}>{footer ?? ''}</Text>
+          {counter ? (
+            <Text style={[styles.small, short && len > 0 && { color: colors.warningText }]}>
+              {minLength !== undefined ? (short ? `${len} / ${minLength} min` : `${len}`) : maxLength ? `${len} / ${maxLength}` : len}
+            </Text>
+          ) : null}
+        </View>
+      ) : null}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  wrap: { gap: spacing.xs },
-  label: { fontSize: font.sm, fontWeight: '600', color: colors.text },
+  wrap: { gap: 6 },
+  label: { ...type.footnote, fontWeight: '600', color: colors.textMuted },
   input: {
-    minHeight: MIN_TOUCH,
+    minHeight: MIN_TOUCH + 4,
     borderWidth: 1,
     borderColor: colors.border,
-    borderRadius: radius.sm,
-    backgroundColor: colors.card,
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.sm,
-    fontSize: font.md,
+    borderRadius: radius.sm + 2,
+    backgroundColor: '#F8FBFB',
+    paddingHorizontal: spacing.md + 2,
+    paddingVertical: spacing.sm + 2,
+    ...type.callout,
     color: colors.text,
+    outlineWidth: 0,
   },
-  multiline: { minHeight: 96, textAlignVertical: 'top' },
+  focused: {
+    borderColor: colors.steel,
+    backgroundColor: colors.card,
+    boxShadow: '0px 0px 0px 4px rgba(157, 180, 192, 0.28)',
+  },
+  multiline: { minHeight: 104, textAlignVertical: 'top' },
   footer: { flexDirection: 'row', gap: spacing.sm },
-  small: { fontSize: font.xs, color: colors.textMuted },
+  small: { ...type.caption, fontWeight: '400', color: colors.textFaint },
 });

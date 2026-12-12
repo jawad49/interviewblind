@@ -5,7 +5,7 @@ import { Card } from '../../../components/Card';
 import { Screen } from '../../../components/Screen';
 import { ErrorView, Loading } from '../../../components/States';
 import { useCandidates, useEvaluations, useJob } from '../../../lib/queries';
-import { colors, font, MIN_TOUCH, radius, spacing } from '../../../lib/theme';
+import { colors, MIN_TOUCH, radius, spacing, type } from '../../../lib/theme';
 import type { Candidate, Evaluation, Phase } from '../../../shared/types';
 
 const DEVIATION = 0.75;
@@ -68,7 +68,7 @@ export default function Compare() {
               accessibilityState={{ selected: on, disabled }}
               style={[styles.seg, on && styles.segOn, disabled && { opacity: 0.4 }]}
             >
-              <Text style={[styles.segText, on && { color: colors.primaryText }]}>{p === 'blind' ? '🔒 Blind' : '👁 Revealed'}</Text>
+              <Text style={[styles.segText, on && { color: colors.primaryText }]}>{p === 'blind' ? 'Blind' : 'Revealed'}</Text>
             </Pressable>
           );
         })}
@@ -81,7 +81,7 @@ export default function Compare() {
       ) : (
         <>
           <Text style={styles.note}>
-            Weighted score per interviewer (1–5). Amber cells differ from the candidate's average by {DEVIATION} or more. Tap a row for the breakdown.
+            Weighted score per interviewer (1–5). Amber cells differ from the candidate’s average by {DEVIATION} or more. Tap a row for the breakdown.
           </Text>
           <ScrollView horizontal showsHorizontalScrollIndicator>
             <View>
@@ -169,8 +169,8 @@ export default function Compare() {
 
 const W = 110;
 const styles = StyleSheet.create({
-  h2: { fontSize: font.lg, fontWeight: '700', color: colors.text },
-  note: { fontSize: font.sm, color: colors.textMuted },
+  h2: { ...type.title3, color: colors.text },
+  note: { ...type.subhead, color: colors.textMuted },
   toggle: { flexDirection: 'row', gap: spacing.sm },
   seg: {
     minHeight: MIN_TOUCH,
@@ -182,11 +182,11 @@ const styles = StyleSheet.create({
     backgroundColor: colors.card,
   },
   segOn: { backgroundColor: colors.primary, borderColor: colors.primary },
-  segText: { fontSize: font.sm, fontWeight: '700', color: colors.text },
+  segText: { ...type.footnote, fontWeight: '600', color: colors.text },
   row: { flexDirection: 'row', alignItems: 'stretch', borderBottomWidth: 1, borderBottomColor: colors.border },
   first: { width: 190 },
-  cellHead: { width: W, padding: spacing.sm, fontSize: font.sm, fontWeight: '700', color: colors.textMuted },
-  cell: { width: W, padding: spacing.sm, fontSize: font.md, color: colors.text },
+  cellHead: { width: W, padding: spacing.sm, ...type.footnote, fontWeight: '600', color: colors.textMuted },
+  cell: { width: W, padding: spacing.sm, ...type.callout, color: colors.text },
   bold: { fontWeight: '700' },
   amber: { backgroundColor: colors.warningSoft, color: colors.warningText, fontWeight: '700' },
 });

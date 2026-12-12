@@ -1,8 +1,8 @@
 import { router, Stack, useLocalSearchParams } from 'expo-router';
-import { useEffect, useRef, useState } from 'react';
+import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { Avatar } from '../../../../components/Avatar';
-import { Badge } from '../../../../components/Badge';
+import { Badge, StagePill } from '../../../../components/Badge';
 import { Button } from '../../../../components/Button';
 import { Card } from '../../../../components/Card';
 import { ScoreSelector } from '../../../../components/ScoreSelector';
@@ -12,7 +12,8 @@ import { TextField } from '../../../../components/TextField';
 import { notify } from '../../../../lib/confirm';
 import { useCandidate, useEvaluations, useJob, useSubmitEvaluation } from '../../../../lib/queries';
 import { useSession } from '../../../../lib/session';
-import { colors, font, spacing } from '../../../../lib/theme';
+import { colors, spacing, type } from '../../../../lib/theme';
+import type { CandidateDetailResponse, Evaluation, Interviewer, JobDetail, Stage } from '../../../../shared/types';
 
 interface Entry {
   score: number | null;
@@ -28,25 +29,6 @@ export default function Evaluate() {
   const me = job.data?.interviewers.find((i) => i.id === meId) ?? null;
   const stage = job.data?.job.stage;
   const mine = useEvaluations(stage && me ? jobId : undefined, { interviewerId: me?.id ?? null, phase: stage ?? null });
-  const submit = useSubmitEvaluation(jobId);
-
-  const [entries, setEntries] = useState<Record<string, Entry>>({});
-  const [notes, setNotes] = useState('');
-  const [error, setError] = useState<string | null>(null);
-  const filled = useRef(false);
-
-  // Pre-fill once from an existing evaluation of this candidate.
-  useEffect(() => {
-    if (filled.current || !mine.data) return;
-    filled.current = true;
-    const existing = mine.data.find((e) => e.candidateId === candidateId);
-    if (existing) {
-      const next: Record<string, Entry> = {};
-      for (const s of existing.scores) next[s.criterionId] = { score: s.score, justification: s.justification };
-      setEntries(next);
-      setNotes(existing.overallNotes);
-    }
-  }, [mine.data, candidateId]);
 
   if (job.isLoading || cand.isLoading) return <Loading label="Loading…" />;
   if (job.isError) return <ErrorView error={job.error} onRetry={() => job.refetch()} />;
@@ -62,9 +44,45 @@ export default function Evaluate() {
     );
   }
   if (mine.isLoading) return <Loading label="Loading your scores…" />;
+  const existing = (mine.data ?? []).find((e) => e.candidateId === candidateId) ?? null;
+  return (
+    <EvaluateForm
+      key={`${candidateId}-${stage}-${me.id}`}
+      jobId={jobId}
+      candidateId={candidateId}
+      me={me}
+      stage={stage}
+      jobData={job.data}
+      candData={cand.data}
+      existing={existing}
+    />
+  );
+}
 
-  const candidate = cand.data.candidate;
-  const criteria = job.data.criteria;
+interface FormProps {
+  jobId: string;
+  candidateId: string;
+  me: Interviewer;
+  stage: Stage;
+  jobData: JobDetail;
+  candData: CandidateDetailResponse;
+  existing: Evaluation | null;
+}
+
+/** Mounted once the saved scores are known, so it can start from them directly. */
+function EvaluateForm({ jobId, candidateId, me, stage, jobData, candData, existing }: FormProps) {
+  const submit = useSubmitEvaluation(jobId);
+  const [entries, setEntries] = useState<Record<string, Entry>>(() => {
+    const init: Record<string, Entry> = {};
+    for (const sc of existing?.scores ?? []) init[sc.criterionId] = { score: sc.score, justification: sc.justification };
+    return init;
+  });
+  const [notes, setNotes] = useState(existing?.overallNotes ?? '');
+  const [error, setError] = useState<string | null>(null);
+  const cand = { data: candData };
+
+  const candidate = candData.candidate;
+  const criteria = jobData.criteria;
   const blind = stage === 'blind';
   const ready = criteria.every((c) => {
     const e = entries[c.id];
@@ -75,13 +93,13 @@ export default function Evaluate() {
     setEntries((m) => ({ ...m, [id]: { ...(m[id] ?? { score: null, justification: '' }), ...p } }));
 
   async function save() {
-    if (!ready || !me) return;
+    if (!ready) return;
     setError(null);
     try {
       await submit.mutateAsync({
         candidateId,
         interviewerId: me.id,
-        phase: stage!,
+        phase: stage,
         overallNotes: notes,
         scores: criteria.map((c) => ({
           criterionId: c.id,
@@ -110,7 +128,7 @@ export default function Evaluate() {
             Scoring as {me.name} · {blind ? 'blind' : 'revealed'} phase
           </Text>
         </View>
-        <Badge label={blind ? '🔒 BLIND' : '👁 REVEALED'} tone={blind ? 'blind' : 'revealed'} />
+        <StagePill stage={stage} />
       </View>
 
       {candidate.revealed ? (
@@ -165,12 +183,12 @@ export default function Evaluate() {
 
 const styles = StyleSheet.create({
   head: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
-  title: { fontSize: font.xl, fontWeight: '700', color: colors.text },
-  name: { fontSize: font.md, fontWeight: '700', color: colors.text },
-  h2: { fontSize: font.lg, fontWeight: '700', color: colors.text },
-  q: { fontSize: font.md, fontWeight: '700', color: colors.text },
-  answer: { fontSize: font.md, color: colors.text, lineHeight: 22 },
-  muted: { fontSize: font.sm, color: colors.textMuted, fontWeight: '400' },
-  issue: { fontSize: font.sm, color: colors.warningText },
-  error: { fontSize: font.sm, color: colors.dangerText, fontWeight: '600' },
+  title: { ...type.title1, color: colors.text },
+  name: { ...type.headline, color: colors.text },
+  h2: { ...type.title3, color: colors.text },
+  q: { ...type.headline, color: colors.text },
+  answer: { ...type.body, color: colors.text },
+  muted: { ...type.subhead, color: colors.textMuted, fontWeight: '400' },
+  issue: { ...type.subhead, color: colors.warningText },
+  error: { ...type.subhead, color: colors.dangerText, fontWeight: '600' },
 });

@@ -34,6 +34,8 @@
   "devDependencies": {
     "@types/react": "~19.3.0",
     "@vercel/node": "^39.0.1",
+    "eslint": "^9.0.0",
+    "eslint-config-expo": "~58.0.4",
     "typescript": "~6.0.3",
     "vercel": "^69.0.0",
     "vitest": "^5.1.2"

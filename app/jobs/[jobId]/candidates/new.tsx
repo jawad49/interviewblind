@@ -8,7 +8,7 @@ import { EmptyState, ErrorView, Loading } from '../../../../components/States';
 import { TextField } from '../../../../components/TextField';
 import { notify } from '../../../../lib/confirm';
 import { useCreateCandidate, useJob } from '../../../../lib/queries';
-import { colors, font, MIN_TOUCH, radius, spacing } from '../../../../lib/theme';
+import { colors, MIN_TOUCH, radius, spacing, type } from '../../../../lib/theme';
 import { createCandidateSchema } from '../../../../shared/schemas';
 
 const GENDERS = ['Female', 'Male', 'Non-binary', 'Prefer not to say'];
@@ -143,9 +143,9 @@ export default function NewCandidate() {
 }
 
 const styles = StyleSheet.create({
-  h2: { fontSize: font.lg, fontWeight: '700', color: colors.text },
-  q: { fontSize: font.md, fontWeight: '700', color: colors.text },
-  label: { fontSize: font.sm, fontWeight: '700', color: colors.text },
+  h2: { ...type.title3, color: colors.text },
+  q: { ...type.headline, color: colors.text },
+  label: { ...type.footnote, fontWeight: '600', color: colors.text },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
   chip: {
     minHeight: MIN_TOUCH,
@@ -157,7 +157,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.card,
   },
   chipOn: { backgroundColor: colors.primary, borderColor: colors.primary },
-  chipText: { fontSize: font.sm, fontWeight: '600', color: colors.text },
-  issue: { fontSize: font.sm, color: colors.warningText },
-  error: { fontSize: font.sm, color: colors.dangerText, fontWeight: '600' },
+  chipText: { ...type.subhead, fontWeight: '600', color: colors.text },
+  issue: { ...type.subhead, color: colors.warningText },
+  error: { ...type.subhead, color: colors.dangerText, fontWeight: '600' },
 });

@@ -9,7 +9,7 @@ import { EmptyState, ErrorView, Loading } from '../../../components/States';
 import { TextField } from '../../../components/TextField';
 import { useCreateInterviewer, useInterviewers } from '../../../lib/queries';
 import { useSession } from '../../../lib/session';
-import { colors, font, spacing } from '../../../lib/theme';
+import { colors, spacing, type } from '../../../lib/theme';
 
 export default function Interviewers() {
   const { jobId } = useLocalSearchParams<{ jobId: string }>();
@@ -68,6 +68,6 @@ export default function Interviewers() {
 
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
-  name: { fontSize: font.md, fontWeight: '700', color: colors.text },
-  h2: { fontSize: font.lg, fontWeight: '700', color: colors.text },
+  name: { ...type.headline, color: colors.text },
+  h2: { ...type.title3, color: colors.text },
 });

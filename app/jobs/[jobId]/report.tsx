@@ -9,7 +9,7 @@ import { StatTile } from '../../../components/StatTile';
 import { ErrorView, Loading } from '../../../components/States';
 import { notify } from '../../../lib/confirm';
 import { useReport } from '../../../lib/queries';
-import { colors, font, radius, spacing } from '../../../lib/theme';
+import { colors, radius, spacing, type } from '../../../lib/theme';
 import type { Report } from '../../../shared/types';
 
 const f2 = (n: number | null) => (n === null ? '–' : n.toFixed(2));
@@ -60,6 +60,16 @@ export default function ReportScreen() {
   const revealed = r.job.stage === 'revealed';
   const code = (c: Report['candidates'][number]) => (c.identity ? `${c.anonCode} · ${c.identity.fullName}` : c.anonCode);
   const byCode = new Map(r.candidates.map((c) => [c.anonCode, c]));
+  const ordinal = (n: number) => `${n}${n === 1 ? 'st' : n === 2 ? 'nd' : n === 3 ? 'rd' : 'th'}`;
+  const mover = revealed
+    ? [...r.candidates].filter((c) => (c.rankChange ?? 0) !== 0).sort((a, b) => Math.abs(b.rankChange ?? 0) - Math.abs(a.rankChange ?? 0))[0]
+    : undefined;
+  const headline =
+    !revealed
+      ? null
+      : mover && mover.blind.rank && mover.revealed.rank
+        ? `${mover.identity?.fullName ?? mover.anonCode} moved from ${ordinal(mover.blind.rank)} to ${ordinal(mover.revealed.rank)} once the panel knew who the candidates were.`
+        : 'The ranking did not change after identities were revealed.';
   const canCopy = Platform.OS === 'web' && typeof navigator !== 'undefined' && !!navigator.clipboard;
 
   async function copy() {
@@ -91,6 +101,12 @@ export default function ReportScreen() {
         ) : null}
         <StatTile value={String(r.flags.length)} label="Flags" />
       </View>
+      {headline ? (
+        <Card style={styles.finding}>
+          <Text style={styles.findingLabel}>Key finding</Text>
+          <Text style={styles.findingText}>{headline}</Text>
+        </Card>
+      ) : null}
 
       {revealed ? (
         <>
@@ -217,19 +233,22 @@ function ShiftBar({ name, value }: { name: string; value: number }) {
 }
 
 const styles = StyleSheet.create({
-  h2: { fontSize: font.lg, fontWeight: '700', color: colors.text },
-  h3: { fontSize: font.md, fontWeight: '700', color: colors.text },
+  h2: { ...type.title3, color: colors.text },
+  h3: { ...type.headline, color: colors.text },
   tiles: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.md },
+  finding: { backgroundColor: colors.primary, borderColor: colors.primary, gap: spacing.xs },
+  findingLabel: { ...type.eyebrow, color: colors.steel },
+  findingText: { ...type.title3, color: colors.primarySoft },
   banner: { backgroundColor: colors.revealedSoft, borderColor: colors.revealed },
-  bannerText: { fontSize: font.md, fontWeight: '700', color: colors.revealedText },
+  bannerText: { ...type.headline, color: colors.revealedText },
   rankHead: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   rankRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingVertical: spacing.xs },
-  th: { fontSize: font.xs, fontWeight: '700', color: colors.textMuted },
-  td: { fontSize: font.sm, color: colors.text, fontWeight: '600' },
+  th: { ...type.caption, fontWeight: '700', color: colors.textMuted },
+  td: { ...type.subhead, color: colors.text, fontWeight: '600' },
   num: { width: 72, textAlign: 'right' },
-  arrow: { fontSize: font.md, fontWeight: '800' },
-  muted: { fontSize: font.sm, color: colors.textMuted },
-  disclaimer: { fontSize: font.sm, color: colors.textMuted, fontStyle: 'italic' },
+  arrow: { ...type.headline, fontWeight: '700' },
+  muted: { ...type.subhead, color: colors.textMuted },
+  disclaimer: { ...type.subhead, color: colors.textMuted, fontStyle: 'italic' },
   track: { height: 10, backgroundColor: colors.blindSoft, borderRadius: radius.pill, overflow: 'hidden' },
   fill: { height: '100%', borderRadius: radius.pill },
 });

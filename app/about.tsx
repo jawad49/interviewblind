@@ -1,7 +1,7 @@
 import { StyleSheet, Text, View } from 'react-native';
 import { Card } from '../components/Card';
 import { Screen } from '../components/Screen';
-import { colors, font, spacing } from '../lib/theme';
+import { colors, spacing, type } from '../lib/theme';
 
 const BIASES = [
   ['Halo effect', 'One impressive detail, such as a famous university, colours how every other answer is judged.'],
@@ -25,7 +25,7 @@ export default function About() {
       <Card>
         <Text style={styles.h2}>The problem</Text>
         <Text style={styles.p}>
-          Interviewers often form an opinion from a candidate's name, gender, university, appearance or accent before
+          Interviewers often form an opinion from a candidate’s name, gender, university, appearance or accent before
           they have weighed what the candidate actually said. These shortcuts are usually unconscious, which makes
           them hard to notice and hard to correct.
         </Text>
@@ -40,10 +40,10 @@ export default function About() {
       <Card>
         <Text style={styles.h2}>How blind screening helps</Text>
         <Text style={styles.p}>
-          During screening, interviewers only see an anonymous code such as C-2741 and the candidate's written
-          answers. If an answer mentions the candidate's own name or university, that text is replaced with
+          During screening, interviewers only see an anonymous code such as C-2741 and the candidate’s written
+          answers. If an answer mentions the candidate’s own name or university, that text is replaced with
           [REDACTED]. The server never sends identity details until the facilitator reveals the profiles, so they
-          cannot be found by looking at the page's network traffic either.
+          cannot be found by looking at the page’s network traffic either.
         </Text>
         <Text style={styles.p}>
           Structured rubrics add a second layer of protection. Every interviewer scores the same job-related criteria
@@ -83,11 +83,11 @@ export default function About() {
 }
 
 const styles = StyleSheet.create({
-  h2: { fontSize: font.lg, fontWeight: '700', color: colors.text },
-  p: { fontSize: font.md, color: colors.textMuted, lineHeight: 22 },
+  h2: { ...type.title3, color: colors.text },
+  p: { ...type.callout, color: colors.textMuted },
   bold: { fontWeight: '700', color: colors.text },
   row: { flexDirection: 'row', gap: spacing.sm },
-  bullet: { fontSize: font.md, color: colors.primary },
-  item: { flex: 1, fontSize: font.md, color: colors.textMuted, lineHeight: 22 },
+  bullet: { ...type.callout, color: colors.primary },
+  item: { flex: 1, ...type.callout, color: colors.textMuted },
   disclaimer: { backgroundColor: colors.primarySoft },
 });
