@@ -120,6 +120,18 @@ export function useDeleteCandidate(jobId: string) {
   });
 }
 
+export function useDeleteJob() {
+  const qc = useQueryClient();
+  const { adminKey } = useSession();
+  return useMutation({
+    mutationFn: (id: string) => api<{ ok: true }>(`/jobs?id=${encodeURIComponent(id)}`, { method: 'DELETE', adminKey }),
+    onSuccess: (_data, id) => {
+      qc.invalidateQueries({ queryKey: ['jobs'] });
+      for (const key of ['job', 'candidates', 'interviewers', 'evaluations', 'report']) qc.removeQueries({ queryKey: [key, id] });
+    },
+  });
+}
+
 export function useDeleteInterviewer(jobId: string) {
   const qc = useQueryClient();
   const { adminKey } = useSession();

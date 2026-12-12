@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { StagePill } from '../components/Badge';
 import { Button } from '../components/Button';
@@ -12,7 +12,8 @@ import { TextLink } from '../components/TextLink';
 import { ApiError } from '../lib/api';
 import { confirmAsync, notify } from '../lib/confirm';
 import { Appear } from '../lib/motion';
-import { useJobs, useSeed } from '../lib/queries';
+import { useDeleteJob, useJobs, useSeed } from '../lib/queries';
+import { useSession } from '../lib/session';
 import { colors, layout, radius, spacing, type } from '../lib/theme';
 
 const STEPS = [
@@ -76,6 +77,29 @@ export default function Home() {
   const narrow = width < layout.mobile;
   const jobs = useJobs();
   const seed = useSeed();
+  const removeJob = useDeleteJob();
+  const { adminKey } = useSession();
+  const [editing, setEditing] = useState(false);
+  const canEdit = !!adminKey && (jobs.data?.length ?? 0) > 0;
+
+  async function deleteJob(id: string, title: string) {
+    const ok = await confirmAsync(
+      `Delete “${title}”?`,
+      'The job, its candidates, interviewers, scores and report will be deleted for everyone. This can’t be undone.',
+      'Delete job',
+    );
+    if (!ok) return;
+    try {
+      await removeJob.mutateAsync(id);
+      if ((jobs.data?.length ?? 0) <= 1) setEditing(false);
+    } catch (e) {
+      if (e instanceof ApiError && e.status === 401) {
+        notify('Admin key needed', 'The saved admin key is missing or incorrect. Check it in Settings.');
+      } else {
+        notify('Could not delete', e instanceof Error ? e.message : 'Unknown error');
+      }
+    }
+  }
 
   async function startDemo(withScores: boolean) {
     const ok = await confirmAsync(
@@ -155,6 +179,15 @@ export default function Home() {
           <Text style={[styles.lead, narrow && styles.leadNarrow]}>Pick up where your panel left off.</Text>
         </Appear>
         <View style={styles.jobs}>
+          {canEdit ? (
+            <View style={styles.editRow}>
+              <TextLink
+                title={editing ? 'Done' : 'Edit'}
+                onPress={() => setEditing((v) => !v)}
+                accessibilityLabel={editing ? 'Done removing jobs' : 'Remove jobs'}
+              />
+            </View>
+          ) : null}
           {jobs.isLoading ? (
             <SkeletonList rows={4} label="Loading jobs…" />
           ) : jobs.isError ? (
@@ -168,10 +201,18 @@ export default function Home() {
                   <Row
                     key={job.id}
                     first={i === 0}
-                    chevron
-                    onPress={() => router.push(`/jobs/${job.id}`)}
-                    accessibilityLabel={`Open job ${job.title}, ${job.stage}`}
-                    right={<StagePill stage={job.stage} />}
+                    chevron={!(editing && canEdit)}
+                    onPress={() => (editing && canEdit ? deleteJob(job.id, job.title) : router.push(`/jobs/${job.id}`))}
+                    accessibilityLabel={editing && canEdit ? `Delete job ${job.title}` : `Open job ${job.title}, ${job.stage}`}
+                    right={
+                      editing && canEdit ? (
+                        <View style={styles.removePill}>
+                          <Text style={styles.removeText}>Delete</Text>
+                        </View>
+                      ) : (
+                        <StagePill stage={job.stage} />
+                      )
+                    }
                   >
                     <Text style={styles.jobTitle} numberOfLines={1}>
                       {job.title}
@@ -226,6 +267,9 @@ const styles = StyleSheet.create({
   tileBody: { ...type.body, color: colors.textMuted },
   tileMore: { ...type.body, color: colors.accent, marginTop: 'auto', paddingTop: spacing.md },
   jobs: { width: '100%', maxWidth: 760, marginTop: spacing.lg },
+  editRow: { alignItems: 'flex-end', marginBottom: spacing.sm },
+  removePill: { backgroundColor: colors.dangerSoft, borderRadius: radius.pill, paddingHorizontal: spacing.lg, paddingVertical: 6 },
+  removeText: { ...type.footnote, fontWeight: '600', color: colors.dangerText },
   jobGroup: { backgroundColor: colors.surfaceAlt, borderWidth: 0 },
   jobTitle: { ...type.headline, color: colors.text },
   muted: { ...type.footnote, color: colors.textMuted, marginTop: 2 },

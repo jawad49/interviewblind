@@ -12,7 +12,7 @@ import { EmptyState, ErrorView, Loading } from '../../../components/States';
 import { ApiError } from '../../../lib/api';
 import { confirmAsync, notify } from '../../../lib/confirm';
 import { Appear } from '../../../lib/motion';
-import { useCandidates, useDeleteCandidate, useEvaluations, useJob, useReveal } from '../../../lib/queries';
+import { useCandidates, useDeleteCandidate, useDeleteJob, useEvaluations, useJob, useReveal } from '../../../lib/queries';
 import { useSession } from '../../../lib/session';
 import { colors, MIN_TOUCH, radius, spacing, type } from '../../../lib/theme';
 
@@ -58,6 +58,7 @@ export default function JobDashboard() {
   const myEvals = useEvaluations(known && me ? jobId : undefined, { interviewerId: me?.id ?? null, phase: stage ?? null });
   const reveal = useReveal(jobId);
   const removeCandidate = useDeleteCandidate(jobId);
+  const removeJob = useDeleteJob();
 
   if (job.isLoading || candidates.isLoading) return <Loading label="Loading job…" />;
   if (job.isError) {
@@ -94,6 +95,25 @@ export default function JobDashboard() {
       : waiting.length <= 3
         ? `Waiting on ${waiting.map((w) => `${w.name} (${w.left} left)`).join(', ')}.`
         : `Waiting on ${waiting.slice(0, 3).map((w) => w.name).join(', ')} and ${waiting.length - 3} more.`;
+
+  async function doDeleteJob(title: string) {
+    const ok = await confirmAsync(
+      `Delete “${title}”?`,
+      'The job, its candidates, interviewers, scores and report will be deleted for everyone. This can’t be undone.',
+      'Delete job',
+    );
+    if (!ok) return;
+    try {
+      await removeJob.mutateAsync(jobId);
+      router.replace('/');
+    } catch (e) {
+      if (e instanceof ApiError && e.status === 401) {
+        notify('Admin key needed', 'The saved admin key is missing or incorrect. Check it in Settings.');
+      } else {
+        notify('Could not delete', e instanceof Error ? e.message : 'Unknown error');
+      }
+    }
+  }
 
   async function doRemoveCandidate(id: string, code: string) {
     const ok = await confirmAsync(
@@ -312,6 +332,23 @@ export default function JobDashboard() {
           <Tool title="Add candidate" body="Answers stay anonymous." onPress={() => router.push(`/jobs/${jobId}/candidates/new`)} />
         ) : null}
       </Appear>
+
+      {admin ? (
+        <Appear index={5}>
+          <Card style={styles.dangerCard}>
+            <Text style={[styles.cardTitle, { color: colors.dangerText }]}>Delete this job</Text>
+            <Text style={styles.cardBody}>
+              Removes the job post with all its candidates, interviewers, scores and report. Admin only.
+            </Text>
+            <Button
+              title="Delete job"
+              variant="destructive"
+              onPress={() => doDeleteJob(job.data!.job.title)}
+              loading={removeJob.isPending}
+            />
+          </Card>
+        </Appear>
+      ) : null}
     </Screen>
   );
 }
@@ -381,6 +418,7 @@ const styles = StyleSheet.create({
   rowBtnQuiet: { backgroundColor: colors.tint },
   rowBtnText: { ...type.footnote, fontWeight: '600', color: colors.primaryText },
   tools: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.md },
+  dangerCard: { borderColor: colors.danger, gap: spacing.sm, marginTop: spacing.lg },
   headerActions: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
   editBtn: { minHeight: MIN_TOUCH, minWidth: MIN_TOUCH, justifyContent: 'center', alignItems: 'flex-end' },
   editText: { ...type.callout, fontWeight: '600', color: colors.text },

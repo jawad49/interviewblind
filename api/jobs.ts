@@ -1,7 +1,7 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { randomUUID } from 'node:crypto';
 import { sql } from '../server/db.js';
-import { HttpError, parseBody, q, requireUuid, route } from '../server/http.js';
+import { HttpError, parseBody, q, requireAdmin, requireUuid, route } from '../server/http.js';
 import { toCriterion, toJob, toQuestion } from '../server/mappers.js';
 import { createJobSchema } from '../shared/schemas.js';
 
@@ -58,5 +58,14 @@ export default route({
     ]);
     const [job] = await sql`select * from jobs where id = ${jobId}`;
     return res.status(201).json({ job: toJob(job) });
+  },
+
+  // Admin only: deletes the job with its candidates, interviewers and scores (cascade).
+  DELETE: async (req: VercelRequest, res: VercelResponse) => {
+    requireAdmin(req);
+    const id = requireUuid(q(req, 'id'), 'id');
+    const rows = await sql`delete from jobs where id = ${id} returning id`;
+    if (rows.length === 0) throw new HttpError(404, 'Job not found');
+    return res.status(200).json({ ok: true });
   },
 });
