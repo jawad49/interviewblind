@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Platform, useColorScheme } from 'react-native';
+import { GLASS_CSS, LIQUID_FILTER_SVG } from './glass';
 import { palettes, themeCss, type ColorName } from './theme';
 
 export type ThemeChoice = 'system' | 'light' | 'dark';
@@ -33,10 +34,10 @@ const GLOBAL_CSS = `
   html, body { background: var(--c-bg); -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; text-rendering: optimizeLegibility; }
   ::selection { background: var(--c-selection); }
   * { -webkit-tap-highlight-color: transparent; }
-  #ib-nav, #ib-menu { backdrop-filter: saturate(180%) blur(20px); -webkit-backdrop-filter: saturate(180%) blur(20px); }
   :root.theme-switching, :root.theme-switching * {
     transition: background-color 0.3s ease, border-color 0.3s ease, color 0.3s ease, fill 0.3s ease, stroke 0.3s ease !important;
   }
+  ${GLASS_CSS}
   ::view-transition-old(root), ::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
   ::view-transition-new(root) { z-index: 2; }
   @media (prefers-reduced-motion: reduce) {
@@ -49,6 +50,10 @@ if (isWeb && !document.getElementById('ib-theme')) {
   el.id = 'ib-theme';
   el.textContent = GLOBAL_CSS;
   document.head.appendChild(el);
+  // The refraction filter that Liquid Glass elements reference.
+  const holder = document.createElement('div');
+  holder.innerHTML = LIQUID_FILTER_SVG;
+  if (holder.firstElementChild) document.body.appendChild(holder.firstElementChild);
   // Paint the right theme from the very first frame.
   const c = readChoice();
   apply(c === 'system' ? (systemDark() ? 'dark' : 'light') : c);

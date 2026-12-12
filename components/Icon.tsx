@@ -11,6 +11,10 @@ const PATHS = {
   chevronRight: 'M9.5 6l6 6-6 6',
   chevronDown: 'M6 9.5l6 6 6-6',
   chevronLeft: 'M14.5 6l-6 6 6 6',
+  home: 'M4 10.5L12 4l8 6.5V19a1 1 0 0 1-1 1h-4.5v-5.5h-5V20H5a1 1 0 0 1-1-1z',
+  plusCircle: 'M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18z M12 8v8 M8 12h8',
+  info: 'M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18z M12 11v5.5 M12 7.6v0.4',
+  sliders: 'M4 7h9 M17 7h3 M15 4.5v5 M4 17h3 M11 17h9 M9 14.5v5',
 } as const;
 
 const FALLBACK: Record<IconName, string> = {
@@ -21,6 +25,10 @@ const FALLBACK: Record<IconName, string> = {
   chevronRight: '›',
   chevronDown: '⌄',
   chevronLeft: '‹',
+  home: '⌂',
+  plusCircle: '⊕',
+  info: 'ⓘ',
+  sliders: '⚙',
 };
 
 export type IconName = keyof typeof PATHS;

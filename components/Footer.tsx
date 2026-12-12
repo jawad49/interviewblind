@@ -4,6 +4,7 @@ import { Pressable, StyleSheet, Text, useWindowDimensions, View, type GestureRes
 import Animated, { FadeIn } from 'react-native-reanimated';
 import { colors, layout, MIN_TOUCH, spacing, type } from '../lib/theme';
 import { useTheme, type ThemeChoice } from '../lib/themeMode';
+import { GlassView } from './GlassView';
 import { Icon } from './Icon';
 
 const COLUMNS: { title: string; links: { label: string; href: Href }[] }[] = [
@@ -77,7 +78,7 @@ export function Footer() {
   const mobile = width < layout.mobile;
   const { choice, setChoice } = useTheme();
   return (
-    <View style={styles.footer} accessibilityRole="contentinfo">
+    <GlassView variant="thin" style={styles.footer} accessibilityRole="contentinfo">
       <View style={[styles.inner, { paddingHorizontal: mobile ? spacing.lg + 4 : spacing.lg }]}>
         <Text style={styles.note}>
           InterviewBlind is a class project for Human Resource Management. Candidates in the demo are fictional. Scores and
@@ -103,12 +104,12 @@ export function Footer() {
           </View>
         </View>
       </View>
-    </View>
+    </GlassView>
   );
 }
 
 const styles = StyleSheet.create({
-  footer: { backgroundColor: colors.surfaceAlt, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border },
+  footer: { borderRadius: 0, borderLeftWidth: 0, borderRightWidth: 0, borderBottomWidth: 0, zIndex: 1 },
   inner: { width: '100%', maxWidth: layout.text + 2 * spacing.lg, alignSelf: 'center', paddingVertical: spacing.lg + 2 },
   note: { ...type.footnote, color: colors.textMuted },
   divider: { height: StyleSheet.hairlineWidth, backgroundColor: colors.divider, marginVertical: spacing.md + 2 },

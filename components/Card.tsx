@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from 'react';
-import { Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
+import { Platform, Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withSpring } from 'react-native-reanimated';
+import { glassProps } from '../lib/glass';
 import { springs } from '../lib/motion';
 import { colors, radius, shadow, shadowRaised, spacing } from '../lib/theme';
 
@@ -11,34 +12,49 @@ interface Props {
   style?: StyleProp<ViewStyle>;
   onPress?: () => void;
   accessibilityLabel?: string;
+  /** Frosted glass instead of a solid surface: use over colourful sections. */
+  glass?: boolean;
 }
 
 /** Rounded surface. With onPress it becomes a tappable card that presses in. */
-export function Card({ children, style, onPress, accessibilityLabel }: Props) {
+export function Card({ children, style, onPress, accessibilityLabel, glass }: Props) {
   const reduce = useReducedMotion();
   const [hover, setHover] = useState(false);
-  const scale = useSharedValue(1);
-  const animated = useAnimatedStyle(() => ({ transform: [{ scale: scale.get() }] }));
+  // 0 = resting, 1 = lifted (hover). Pressing squeezes to 0.98 like a key.
+  const lift = useSharedValue(0);
+  const press = useSharedValue(1);
+  const animated = useAnimatedStyle(() => ({
+    transform: [{ translateY: -2 * lift.get() }, { scale: (1 + 0.01 * lift.get()) * press.get() }],
+  }));
   const hoverIn = () => {
     setHover(true);
-    if (!reduce) scale.set(withSpring(1.02, springs.snappy));
+    if (!reduce) lift.set(withSpring(1, springs.snappy));
   };
   const hoverOut = () => {
     setHover(false);
-    scale.set(withSpring(1, springs.snappy));
+    lift.set(withSpring(0, springs.snappy));
   };
+  const surface = glass ? [styles.card, styles.glass] : styles.card;
+  const material = glass ? glassProps('card') : {};
 
-  if (!onPress) return <View style={[styles.card, style]}>{children}</View>;
+  if (!onPress) {
+    return (
+      <View {...material} style={[surface, style]}>
+        {children}
+      </View>
+    );
+  }
   return (
     <AnimatedPressable
+      {...material}
       onPress={onPress}
-      onPressIn={() => !reduce && scale.set(withSpring(0.98, springs.press))}
-      onPressOut={() => scale.set(withSpring(hover ? 1.02 : 1, springs.press))}
+      onPressIn={() => !reduce && press.set(withSpring(0.98, springs.press))}
+      onPressOut={() => press.set(withSpring(1, springs.press))}
       onHoverIn={hoverIn}
       onHoverOut={hoverOut}
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel}
-      style={[styles.card, hover && shadowRaised, style, animated]}
+      style={[surface, hover && !glass && shadowRaised, style, animated]}
     >
       {children}
     </AnimatedPressable>
@@ -55,4 +71,6 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
     ...shadow,
   },
+  // Web: the glass CSS supplies tint, blur, edge and shadow. Native keeps the solid card.
+  glass: Platform.OS === 'web' ? { backgroundColor: undefined, borderWidth: 0, boxShadow: undefined } : {},
 });

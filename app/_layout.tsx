@@ -5,7 +5,9 @@ import { useState } from 'react';
 import { View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { SessionProvider } from '../lib/session';
-import { GlobalNav } from '../components/GlobalNav';
+import { DialogHost } from '../components/Dialog';
+import { GlobalNav, TabBar } from '../components/GlobalNav';
+import { ScrollProvider } from '../lib/scroll';
 import { colors } from '../lib/theme';
 import { ThemeProvider, useTheme } from '../lib/themeMode';
 
@@ -19,7 +21,9 @@ export default function RootLayout() {
       <QueryClientProvider client={queryClient}>
         <SessionProvider>
           <ThemeProvider>
-            <Shell />
+            <ScrollProvider>
+              <Shell />
+            </ScrollProvider>
           </ThemeProvider>
         </SessionProvider>
       </QueryClientProvider>
@@ -33,7 +37,6 @@ function Shell() {
   return (
     <View style={{ flex: 1, backgroundColor: colors.bg }}>
       <StatusBar style={resolved === 'dark' ? 'light' : 'dark'} />
-      <GlobalNav />
       <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bg } }}>
         <Stack.Screen name="index" options={{ title: 'InterviewBlind' }} />
         <Stack.Screen name="settings" options={{ title: 'Settings' }} />
@@ -46,6 +49,9 @@ function Shell() {
         <Stack.Screen name="jobs/[jobId]/report" options={{ title: 'Bias report' }} />
         <Stack.Screen name="jobs/[jobId]/evaluate/[candidateId]" options={{ title: 'Score' }} />
       </Stack>
+      <GlobalNav />
+      <TabBar />
+      <DialogHost />
     </View>
   );
 }

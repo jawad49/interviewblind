@@ -2,8 +2,6 @@ import { router, usePathname, type Href } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import Animated, {
-  FadeIn,
-  FadeOut,
   useAnimatedStyle,
   useReducedMotion,
   useSharedValue,
@@ -12,10 +10,15 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated';
 import { useSession } from '../lib/session';
-import { Appear } from '../lib/motion';
+import { springs } from '../lib/motion';
+import { usePageScrolled } from '../lib/scroll';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { GlassView } from './GlassView';
 import { colors, layout, MIN_TOUCH, spacing, type } from '../lib/theme';
 import { originOf, useTheme } from '../lib/themeMode';
-import { Icon } from './Icon';
+import { Icon, type IconName } from './Icon';
+
+const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
 
 export const NAV_LINKS: { href: Href; label: string; match: (p: string) => boolean }[] = [
   { href: '/', label: 'Overview', match: (p) => p === '/' },
@@ -114,73 +117,106 @@ function AdminBadge({ compact }: { compact: boolean }) {
   );
 }
 
-/** apple.com-style global navigation: 44px, translucent, links centred; a full-screen menu on phones. */
+/**
+ * apple.com-style global navigation: 44px, links centred. It floats over the
+ * page: clear at the top, chrome glass once content scrolls underneath.
+ */
 export function GlobalNav() {
   const { width } = useWindowDimensions();
   const mobile = width < layout.mobile;
   const pathname = usePathname();
-  const [open, setOpen] = useState(false);
-  const menuOpen = open && mobile;
   const { adminKey } = useSession();
-
-  const go = (href: Href) => {
-    setOpen(false);
-    router.push(href);
-  };
+  const scrolled = usePageScrolled();
 
   return (
-    <>
-      <View nativeID="ib-nav" style={styles.nav} accessibilityRole="navigation">
-        <View style={styles.inner}>
-          <Pressable onPress={() => go('/')} accessibilityRole="link" accessibilityLabel="InterviewBlind home" style={styles.brand}>
-            <BrandMark />
-            <Text style={styles.brandText}>InterviewBlind</Text>
-          </Pressable>
+    <GlassView
+      variant="chrome"
+      data={{ scrolled: String(scrolled) }}
+      style={styles.nav}
+      accessibilityRole="navigation"
+    >
+      <View style={styles.inner}>
+        <Pressable onPress={() => router.push('/')} accessibilityRole="link" accessibilityLabel="InterviewBlind home" style={styles.brand}>
+          <BrandMark />
+          <Text style={styles.brandText}>InterviewBlind</Text>
+        </Pressable>
 
-          {mobile ? null : (
-            <View style={styles.links}>
-              {NAV_LINKS.map((l) => (
-                <NavLink key={l.label} label={l.label} active={l.match(pathname)} onPress={() => go(l.href)} />
-              ))}
-            </View>
-          )}
-
-          <View style={styles.right}>
-            {adminKey ? <AdminBadge compact={mobile} /> : null}
-            <ThemeToggle />
-            {mobile ? (
-              <IconButton label={menuOpen ? 'Close menu' : 'Open menu'} onPress={() => setOpen((v) => !v)}>
-                <Icon name={menuOpen ? 'close' : 'menu'} size={20} />
-              </IconButton>
-            ) : null}
-          </View>
-        </View>
-      </View>
-
-      {menuOpen ? (
-        <Animated.View nativeID="ib-menu" entering={FadeIn.duration(220)} exiting={FadeOut.duration(180)} style={styles.overlay}>
-          <View style={styles.menu}>
-            {NAV_LINKS.map((l, i) => (
-              <Appear key={l.label} index={i}>
-                <Pressable onPress={() => go(l.href)} accessibilityRole="link" style={styles.menuItem}>
-                  <Text style={[styles.menuText, l.match(pathname) && { color: colors.accent }]}>{l.label}</Text>
-                </Pressable>
-              </Appear>
+        {mobile ? null : (
+          <View style={styles.links}>
+            {NAV_LINKS.map((l) => (
+              <NavLink key={l.label} label={l.label} active={l.match(pathname)} onPress={() => router.push(l.href)} />
             ))}
           </View>
-        </Animated.View>
-      ) : null}
-    </>
+        )}
+
+        <View style={styles.right}>
+          {adminKey ? <AdminBadge compact={mobile} /> : null}
+          <ThemeToggle />
+        </View>
+      </View>
+    </GlassView>
+  );
+}
+
+const TAB_ICONS: Record<string, IconName> = {
+  Overview: 'home',
+  'New job': 'plusCircle',
+  'How it works': 'info',
+  Settings: 'sliders',
+};
+
+function Tab({ label, active, onPress }: { label: string; active: boolean; onPress: () => void }) {
+  const reduce = useReducedMotion();
+  const scale = useSharedValue(1);
+  const press = useAnimatedStyle(() => ({ transform: [{ scale: scale.get() }] }));
+  const tint = active ? colors.accent : colors.textMuted;
+  return (
+    <AnimatedPressable
+      onPress={onPress}
+      onPressIn={() => !reduce && scale.set(withSpring(0.9, springs.press))}
+      onPressOut={() => scale.set(withSpring(1, springs.press))}
+      accessibilityRole="link"
+      accessibilityLabel={label}
+      accessibilityState={{ selected: active }}
+      style={[styles.tab, press]}
+    >
+      <View style={[styles.tabPill, active && { backgroundColor: colors.primarySoft }]}>
+        <Icon name={TAB_ICONS[label] ?? 'home'} size={22} color={tint} strokeWidth={active ? 1.9 : 1.5} />
+      </View>
+      <Text style={[styles.tabText, { color: tint }, active && { fontWeight: '600' }]} numberOfLines={1}>
+        {label}
+      </Text>
+    </AnimatedPressable>
+  );
+}
+
+/** Phones: a floating, pill-shaped Liquid Glass tab bar 12px above the bottom edge. */
+export function TabBar() {
+  const { width } = useWindowDimensions();
+  const pathname = usePathname();
+  const insets = useSafeAreaInsets();
+  if (width >= layout.mobile) return null;
+  return (
+    <View style={[styles.tabWrap, { bottom: layout.tabBarGap + insets.bottom }]} pointerEvents="box-none">
+      <GlassView variant="chrome" data={{ floating: '', liquid: '' }} style={styles.tabBar} accessibilityRole="tablist">
+        {NAV_LINKS.map((l) => (
+          <Tab key={l.label} label={l.label} active={l.match(pathname)} onPress={() => router.push(l.href)} />
+        ))}
+      </GlassView>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
   nav: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
     height: layout.nav,
-    backgroundColor: colors.navBg,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: colors.border,
     zIndex: 20,
+    borderWidth: 0,
+    borderRadius: 0,
   },
   inner: {
     flex: 1,
@@ -214,16 +250,17 @@ const styles = StyleSheet.create({
   adminDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: colors.success },
   adminText: { ...type.nav, fontWeight: '600', color: colors.successText },
   iconBtn: { width: MIN_TOUCH, height: MIN_TOUCH, alignItems: 'center', justifyContent: 'center' },
-  overlay: {
-    position: 'absolute',
-    top: layout.nav,
-    left: 0,
-    right: 0,
-    bottom: 0,
-    backgroundColor: colors.overlay,
-    zIndex: 19,
+  tabWrap: { position: 'absolute', left: layout.tabBarGap, right: layout.tabBarGap, alignItems: 'center', zIndex: 20 },
+  tabBar: {
+    flexDirection: 'row',
+    width: '100%',
+    maxWidth: 440,
+    height: layout.tabBar,
+    borderRadius: 24,
+    paddingHorizontal: spacing.xs + 2,
+    alignItems: 'center',
   },
-  menu: { paddingHorizontal: spacing.xxl + 8, paddingTop: spacing.xl, gap: spacing.xs },
-  menuItem: { minHeight: MIN_TOUCH + 4, justifyContent: 'center' },
-  menuText: { ...type.title1, color: colors.text },
+  tab: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 2, minHeight: MIN_TOUCH + 12, zIndex: 1 },
+  tabPill: { paddingHorizontal: spacing.md + 2, paddingVertical: 3, borderRadius: 980 },
+  tabText: { ...type.nav, fontSize: 10, lineHeight: 12, letterSpacing: 0 },
 });

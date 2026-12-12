@@ -5,6 +5,8 @@ import { StagePill } from '../components/Badge';
 import { Button } from '../components/Button';
 import { Card } from '../components/Card';
 import { Footer } from '../components/Footer';
+import { Glow } from '../components/Glow';
+import { useScrollReporter } from '../lib/scroll';
 import { Group, Row } from '../components/List';
 import { ProgressBar } from '../components/ProgressBar';
 import { EmptyState, ErrorView, SkeletonList } from '../components/States';
@@ -30,9 +32,31 @@ const EXAMPLE = [
 ];
 
 /** A full-width band with centred content, like a section of apple.com. */
-function Section({ children, alt, narrow }: { children: ReactNode; alt?: boolean; narrow: boolean }) {
+function Section({
+  children,
+  alt,
+  narrow,
+  glow,
+  top,
+}: {
+  children: ReactNode;
+  alt?: boolean;
+  narrow: boolean;
+  /** Soft colour blobs behind the section, for the glass on top to pick up. */
+  glow?: 'hero' | 'section';
+  /** First section: leave room for the floating header. */
+  top?: boolean;
+}) {
   return (
-    <View style={[styles.section, { backgroundColor: alt ? colors.surfaceAlt : colors.surface }, narrow && styles.sectionNarrow]}>
+    <View
+      style={[
+        styles.section,
+        { backgroundColor: alt ? colors.surfaceAlt : colors.surface },
+        narrow && styles.sectionNarrow,
+        top && { paddingTop: (narrow ? spacing.xxxl + 16 : spacing.section) + layout.nav },
+      ]}
+    >
+      {glow ? <Glow preset={glow} /> : null}
       <View style={styles.sectionInner}>{children}</View>
     </View>
   );
@@ -40,7 +64,7 @@ function Section({ children, alt, narrow }: { children: ReactNode; alt?: boolean
 
 function ExampleCard() {
   return (
-    <Card style={styles.example}>
+    <Card glass style={styles.example}>
       <View style={styles.exampleHead}>
         <Text style={styles.exampleTitle}>Same answers, scored twice</Text>
         <View style={styles.legend}>
@@ -76,6 +100,7 @@ export default function Home() {
   const { width } = useWindowDimensions();
   const narrow = width < layout.mobile;
   const jobs = useJobs();
+  const scroll = useScrollReporter();
   const seed = useSeed();
   const removeJob = useDeleteJob();
   const { adminKey } = useSession();
@@ -124,9 +149,13 @@ export default function Home() {
   }
 
   return (
-    <ScrollView style={{ backgroundColor: colors.surface }} contentContainerStyle={{ flexGrow: 1 }}>
+    <ScrollView
+      {...scroll}
+      style={{ backgroundColor: colors.surface }}
+      contentContainerStyle={[{ flexGrow: 1 }, narrow && { paddingBottom: layout.tabBar + layout.tabBarGap * 2 }]}
+    >
       {/* Hero */}
-      <Section narrow={narrow}>
+      <Section narrow={narrow} glow="hero" top>
         <Appear style={styles.center}>
           <Text style={styles.eyebrow}>Fair hiring, by design</Text>
           <Text style={narrow ? styles.heroSmall : styles.hero} accessibilityRole="header">
@@ -138,7 +167,7 @@ export default function Home() {
         </Appear>
         <Appear index={1} style={styles.ctas}>
           <Button title="Start live demo" onPress={() => startDemo(false)} loading={seed.isPending} />
-          <Button title="Create a job" variant="outline" onPress={() => router.push('/jobs/new')} />
+          <Button title="Create a job" variant="glass" onPress={() => router.push('/jobs/new')} />
         </Appear>
         <Appear index={2} style={styles.center}>
           <TextLink title="See a finished example report" chevron onPress={() => startDemo(true)} />
@@ -149,7 +178,7 @@ export default function Home() {
       </Section>
 
       {/* How it works */}
-      <Section alt narrow={narrow}>
+      <Section alt narrow={narrow} glow="section">
         <Appear style={styles.center}>
           <Text style={[styles.sectionTitle, narrow && styles.sectionTitleNarrow]} accessibilityRole="header">
             How it works.
@@ -159,7 +188,7 @@ export default function Home() {
         <View style={styles.bento}>
           {STEPS.map((s, i) => (
             <Appear key={s.n} index={i} style={styles.tileWrap}>
-              <Card onPress={() => router.push('/about')} accessibilityLabel={`${s.title} Learn more`} style={styles.tile}>
+              <Card glass onPress={() => router.push('/about')} accessibilityLabel={`${s.title} Learn more`} style={styles.tile}>
                 <Text style={styles.tileNum}>{s.n}</Text>
                 <Text style={styles.tileTitle}>{s.title}</Text>
                 <Text style={styles.tileBody}>{s.body}</Text>
@@ -235,9 +264,9 @@ export default function Home() {
 }
 
 const styles = StyleSheet.create({
-  section: { paddingVertical: spacing.section, paddingHorizontal: spacing.xxl },
+  section: { paddingVertical: spacing.section, paddingHorizontal: spacing.xxl, overflow: 'hidden' },
   sectionNarrow: { paddingVertical: spacing.xxxl + 16, paddingHorizontal: spacing.lg + 4 },
-  sectionInner: { width: '100%', maxWidth: layout.wide, alignSelf: 'center', alignItems: 'center', gap: spacing.xl },
+  sectionInner: { width: '100%', maxWidth: layout.wide, alignSelf: 'center', alignItems: 'center', gap: spacing.xl, zIndex: 1 },
   center: { alignItems: 'center', gap: spacing.md, maxWidth: layout.text },
   eyebrow: { ...type.lead, fontSize: 21, lineHeight: 25, fontWeight: '600', color: colors.accent, textAlign: 'center' },
   hero: { ...type.hero, fontSize: 64, lineHeight: 68, letterSpacing: -1.3, color: colors.text, textAlign: 'center' },
@@ -246,7 +275,7 @@ const styles = StyleSheet.create({
   leadNarrow: { fontSize: 19, lineHeight: 25 },
   ctas: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: spacing.md + 2 },
   exampleWrap: { width: '100%', maxWidth: 720, marginTop: spacing.xl },
-  example: { borderRadius: radius.xl, padding: spacing.xxl, gap: spacing.lg, backgroundColor: colors.surfaceAlt, borderWidth: 0 },
+  example: { borderRadius: radius.xl, padding: spacing.xxl, gap: spacing.lg },
   exampleHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: spacing.sm },
   exampleTitle: { ...type.title3, color: colors.text },
   legend: { flexDirection: 'row', alignItems: 'center', gap: 6 },

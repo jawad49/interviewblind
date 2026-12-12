@@ -59,6 +59,23 @@ const LIGHT = {
   disabled: '#D2D2D7',
   disabledText: '#FFFFFF',
   selection: 'rgba(0, 113, 227, 0.18)',
+  // glass (vibrancy): tints over a blurred, saturated backdrop
+  glassThin: 'rgba(255, 255, 255, 0.55)',
+  glassRegular: 'rgba(255, 255, 255, 0.72)',
+  glassThick: 'rgba(255, 255, 255, 0.85)',
+  glassChrome: 'rgba(255, 255, 255, 0.8)',
+  glassChromeScrolled: 'rgba(255, 255, 255, 0.88)',
+  glassCard: 'rgba(255, 255, 255, 0.72)',
+  glassBorder: 'rgba(255, 255, 255, 0.4)',
+  glassEdge: 'rgba(0, 0, 0, 0.06)',
+  glassHighlight: 'rgba(255, 255, 255, 0.5)',
+  glassSolid: '#F9F9FB',
+  dim: 'rgba(0, 0, 0, 0.3)',
+  // background glow
+  blobBlue: '#0071E3',
+  blobPurple: '#BF5AF2',
+  blobPink: '#FF375F',
+  blobTeal: '#64D2FF',
 } as const;
 
 export type ColorName = keyof typeof LIGHT;
@@ -109,6 +126,21 @@ const DARK: Record<ColorName, string> = {
   disabled: '#3A3A3C',
   disabledText: '#8E8E93',
   selection: 'rgba(41, 151, 255, 0.35)',
+  glassThin: 'rgba(30, 30, 32, 0.45)',
+  glassRegular: 'rgba(30, 30, 32, 0.65)',
+  glassThick: 'rgba(30, 30, 32, 0.8)',
+  glassChrome: 'rgba(22, 22, 23, 0.72)',
+  glassChromeScrolled: 'rgba(22, 22, 23, 0.82)',
+  glassCard: 'rgba(30, 30, 32, 0.66)',
+  glassBorder: 'rgba(255, 255, 255, 0.12)',
+  glassEdge: 'rgba(255, 255, 255, 0.06)',
+  glassHighlight: 'rgba(255, 255, 255, 0.15)',
+  glassSolid: '#1D1D1F',
+  dim: 'rgba(0, 0, 0, 0.45)',
+  blobBlue: '#2997FF',
+  blobPurple: '#BF5AF2',
+  blobPink: '#FF375F',
+  blobTeal: '#64D2FF',
 };
 
 /** Concrete values, for the few places that can't take a CSS variable (SVG attributes). */
@@ -127,10 +159,14 @@ const SHADOWS = {
   light: {
     card: '0px 1px 2px rgba(0, 0, 0, 0.03)',
     raised: '0px 8px 30px rgba(0, 0, 0, 0.08)',
+    glass: '0px 8px 32px rgba(0, 0, 0, 0.08)',
+    blobOpacity: '0.35',
   },
   dark: {
     card: '0px 0px 0px 1px rgba(255, 255, 255, 0.04)',
     raised: '0px 0px 0px 1px rgba(255, 255, 255, 0.10), 0px 10px 40px rgba(0, 0, 0, 0.6)',
+    glass: '0px 8px 32px rgba(0, 0, 0, 0.45)',
+    blobOpacity: '0.42',
   },
 } as const;
 
@@ -139,8 +175,9 @@ export const shadowRaised = { boxShadow: isWeb ? 'var(--shadow-raised)' : SHADOW
 
 /** The CSS variable sheet behind `colors` (web only). */
 export function themeCss(): string {
-  const vars = (c: Record<ColorName, string>, s: { card: string; raised: string }) =>
-    names.map((n) => `--c-${n}: ${c[n]};`).join(' ') + ` --shadow-card: ${s.card}; --shadow-raised: ${s.raised};`;
+  const vars = (c: Record<ColorName, string>, s: { card: string; raised: string; glass: string; blobOpacity: string }) =>
+    names.map((n) => `--c-${n}: ${c[n]};`).join(' ') +
+    ` --shadow-card: ${s.card}; --shadow-raised: ${s.raised}; --shadow-glass: ${s.glass}; --blob-opacity: ${s.blobOpacity};`;
   return `
     :root { ${vars(LIGHT, SHADOWS.light)} color-scheme: light; }
     :root[data-theme="dark"] { ${vars(DARK, SHADOWS.dark)} color-scheme: dark; }
@@ -150,7 +187,11 @@ export function themeCss(): string {
 export const spacing = { xs: 4, sm: 8, md: 12, lg: 16, xl: 24, xxl: 32, xxxl: 48, section: 96 } as const;
 export const radius = { sm: 10, md: 14, lg: 18, xl: 28, pill: 980 } as const;
 export const font = { xs: 12, sm: 14, md: 17, lg: 21, xl: 28, xxl: 40 } as const;
-export const layout = { text: 980, wide: 1200, nav: 44, mobile: 734 } as const;
+export const layout = { text: 980, wide: 1200, nav: 44, mobile: 734, tabBar: 64, tabBarGap: 12 } as const;
+
+/** Glass materials, thinnest to thickest. Tints live in `colors` (glass*); blur radii are the same in both themes. */
+export const GLASS_BLUR = { thin: 12, regular: 20, thick: 30, chrome: 20, card: 20, button: 16 } as const;
+export type GlassVariant = keyof typeof GLASS_BLUR;
 
 const TEXT = Platform.select({
   web: '-apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", Helvetica, Arial, sans-serif',
