@@ -18,6 +18,9 @@ import { colors, MIN_TOUCH, radius, spacing, type } from '../../../lib/theme';
 
 const STEPS = ['Score blind', 'Reveal', 'See what changed'];
 
+/** On a demo job, which panel member the admin is playing (kept while the app is open). */
+const demoActor = new Map<string, string>();
+
 function Journey({ current }: { current: 0 | 1 | 2 }) {
   return (
     <View style={styles.journey} accessibilityLabel={`Step ${current + 1} of 3: ${STEPS[current]}`}>
@@ -42,15 +45,24 @@ export default function JobDashboard() {
   const { width } = useWindowDimensions();
   const narrow = width < 600;
   const { jobId } = useLocalSearchParams<{ jobId: string }>();
-  const { getInterviewerId, setInterviewerId, ready, adminKey } = useSession();
+  const { seatFor, isAdmin: admin } = useSession();
   const [editing, setEditing] = useState(false);
   const job = useJob(jobId);
   const stage = job.data?.job.stage;
+  const isDemo = !!job.data?.job.isDemo;
   const candidates = useCandidates(jobId);
+  const [actAs, setActAsState] = useState<string | null>(() => demoActor.get(jobId) ?? null);
+  const setActAs = (id: string | null) => {
+    if (id) demoActor.set(jobId, id);
+    else demoActor.delete(jobId);
+    setActAsState(id);
+  };
 
   const interviewers = job.data?.interviewers ?? [];
-  const storedId = getInterviewerId(jobId);
-  const me = interviewers.find((i) => i.id === storedId) ?? null;
+  // You score as your own seat. Only on a demo job may an admin play a panel member.
+  const seatId = seatFor(jobId);
+  const playing = !seatId && admin && isDemo ? actAs : null;
+  const me = interviewers.find((i) => i.id === (seatId ?? playing)) ?? null;
 
   // Only ask for evaluations once the stage is known, so we never mix phases.
   const known = stage ? jobId : undefined;
@@ -79,11 +91,11 @@ export default function JobDashboard() {
   const blind = stage === 'blind';
   const phaseWord = blind ? 'blind' : 'revealed';
   const list = candidates.data?.candidates ?? [];
-  const total = list.length * interviewers.length;
-  const done = allEvals.data?.length ?? 0;
+  // Admins follow the whole panel; an interviewer only ever sees their own scores.
+  const total = admin ? list.length * interviewers.length : list.length;
+  const done = admin ? (allEvals.data?.length ?? 0) : (myEvals.data?.length ?? 0);
   const myDone = new Set((myEvals.data ?? []).map((e) => e.candidateId));
   const mineLeft = list.length - myDone.size;
-  const admin = !!adminKey;
   const canEdit = admin && blind && list.length > 0;
   const canReveal = list.length > 0 && interviewers.length > 0 && done >= total;
   const waiting = interviewers
@@ -107,11 +119,7 @@ export default function JobDashboard() {
       await removeJob.mutateAsync(jobId);
       router.replace('/');
     } catch (e) {
-      if (e instanceof ApiError && e.status === 401) {
-        notify('Admin key needed', 'The saved admin key is missing or incorrect. Check it in Settings.');
-      } else {
-        notify('Could not delete', e instanceof Error ? e.message : 'Unknown error');
-      }
+      notify('Could not delete', e instanceof Error ? e.message : 'Unknown error');
     }
   }
 
@@ -123,11 +131,7 @@ export default function JobDashboard() {
       if (list.length <= 1) setEditing(false);
       return true;
     } catch (e) {
-      if (e instanceof ApiError && e.status === 401) {
-        notify('Admin key needed', 'The saved admin key is missing or incorrect. Check it in Settings.');
-      } else {
-        notify('Could not remove', e instanceof Error ? e.message : 'Unknown error');
-      }
+      notify('Could not remove', e instanceof Error ? e.message : 'Unknown error');
       return false;
     }
   }
@@ -143,12 +147,7 @@ export default function JobDashboard() {
       await reveal.mutateAsync();
       notify('Identities revealed', 'Blind scores are now locked. Please evaluate again.');
     } catch (e) {
-      if (e instanceof ApiError && e.status === 401) {
-        notify('Admin key needed', 'Enter the admin key in Settings first.');
-        router.push('/settings');
-      } else {
-        notify('Could not reveal', e instanceof Error ? e.message : 'Unknown error');
-      }
+      notify('Could not reveal', e instanceof Error ? e.message : 'Unknown error');
     }
   }
 
@@ -162,36 +161,53 @@ export default function JobDashboard() {
           {job.data.job.title}
         </Text>
         {job.data.job.description ? <Text style={styles.desc}>{job.data.job.description}</Text> : null}
-        {me ? (
+        {me && playing ? (
           <Pressable
-            onPress={() => router.push(`/settings?jobId=${jobId}`)}
+            onPress={() => setActAs(null)}
             accessibilityRole="button"
-            accessibilityLabel={`You are ${me.name}. Change`}
+            accessibilityLabel={`Demo: scoring as ${me.name}. Change`}
             style={styles.me}
           >
             <Avatar revealed name={me.name} size={24} />
             <Text style={styles.meText}>
-              Scoring as <Text style={{ fontWeight: '600' }}>{me.name}</Text>
+              Demo: scoring as <Text style={{ fontWeight: '600' }}>{me.name}</Text>
             </Text>
             <Text style={styles.meChange}>Change</Text>
           </Pressable>
+        ) : me ? (
+          <View style={styles.me} accessibilityLabel={`You score as ${me.name}`}>
+            <Avatar revealed name={me.name} size={24} />
+            <Text style={styles.meText}>
+              You score as <Text style={{ fontWeight: '600' }}>{me.name}</Text>
+            </Text>
+          </View>
         ) : null}
       </Appear>
 
-      {ready && !me ? (
+      {admin && isDemo && !me ? (
         <Appear index={1}>
           <Card tone="accent">
-            <Text style={styles.cardTitle}>Who are you?</Text>
-            <Text style={styles.cardBody}>Pick your name so your scores are saved under the right interviewer.</Text>
-            {interviewers.length === 0 ? (
-              <Button title="Add interviewers" onPress={() => router.push(`/jobs/${jobId}/interviewers`)} />
-            ) : (
-              <View style={styles.wrap}>
-                {interviewers.map((i) => (
-                  <Button key={i.id} title={i.name} variant="secondary" onPress={() => setInterviewerId(jobId, i.id)} />
-                ))}
-              </View>
-            )}
+            <Text style={styles.cardTitle}>Demo: who are you playing?</Text>
+            <Text style={styles.cardBody}>
+              This is sample data, so as admin you can score as each panel member in turn. On real jobs everyone signs in and scores as themselves.
+            </Text>
+            <View style={styles.wrap}>
+              {interviewers.map((i) => (
+                <Button key={i.id} title={i.name} variant="secondary" onPress={() => setActAs(i.id)} />
+              ))}
+            </View>
+          </Card>
+        </Appear>
+      ) : admin && !me ? (
+        <Appear index={1}>
+          <Card tone="accent">
+            <Text style={styles.cardTitle}>You’re running this job</Text>
+            <Text style={styles.cardBody}>
+              {interviewers.length === 0
+                ? 'Add the panel next. Each interviewer gets their own sign-in and scores from their own account.'
+                : 'The panel scores from their own accounts. You can follow progress here and read the answers, but only panel members score.'}
+            </Text>
+            {interviewers.length === 0 ? <Button title="Add interviewers" onPress={() => router.push(`/jobs/${jobId}/interviewers`)} /> : null}
           </Card>
         </Appear>
       ) : null}
@@ -205,7 +221,7 @@ export default function JobDashboard() {
           </Text>
           <Text style={styles.cardBody}>
             {blind
-              ? 'Read each answer and score it against the rubric. When the whole panel is done, the facilitator reveals identities.'
+              ? 'Read each answer and score it against the rubric. When the whole panel is done, the admin reveals identities.'
               : 'Blind scores are locked. Each interviewer scores the same answers again, then the report compares both rounds.'}
           </Text>
           <View style={styles.progressRow}>
@@ -213,11 +229,15 @@ export default function JobDashboard() {
               <ProgressBar value={total === 0 ? 0 : done / total} />
             </View>
             <Text style={styles.progressText}>
-              {done} of {total} {phaseWord} scores
+              {admin ? `${done} of ${total} ${phaseWord} scores` : `You’ve scored ${done} of ${total}`}
             </Text>
           </View>
           <View style={[styles.wrap, { marginTop: spacing.xs }]}>
-            {blind ? (
+            {!admin ? (
+              <Text style={styles.footnote}>
+                {blind ? 'The admin reveals identities once the whole panel has scored.' : 'The admin shares the report once the panel has scored again.'}
+              </Text>
+            ) : blind ? (
               <>
                 <Button
                   title="Reveal identities"
@@ -227,7 +247,7 @@ export default function JobDashboard() {
                   disabled={!canReveal}
                 />
                 <Text style={[styles.footnote, { flexShrink: 1 }]}>
-                  {canReveal ? 'Everyone has scored · facilitator only · can’t be undone' : waitingText}
+                  {canReveal ? 'Everyone has scored · admin only · can’t be undone' : waitingText}
                 </Text>
               </>
             ) : (
@@ -260,8 +280,8 @@ export default function JobDashboard() {
       {list.length === 0 ? (
         <EmptyState
           title="No candidates yet"
-          message={blind ? 'Add a candidate to start screening.' : 'No candidates were added.'}
-          action={blind ? <Button title="Add candidate" onPress={() => router.push(`/jobs/${jobId}/candidates/new`)} /> : undefined}
+          message={blind ? (admin ? 'Add a candidate to start screening.' : 'The admin hasn’t added candidates yet.') : 'No candidates were added.'}
+          action={blind && admin ? <Button title="Add candidate" onPress={() => router.push(`/jobs/${jobId}/candidates/new`)} /> : undefined}
         />
       ) : (
         <Appear index={3}>
@@ -272,20 +292,20 @@ export default function JobDashboard() {
                 <Row
                   key={c.id}
                   first={i === 0}
-                  onPress={() => router.push(`/jobs/${jobId}/evaluate/${c.id}`)}
-                  accessibilityLabel={`${scored ? 'Edit scores for' : 'Score'} ${c.anonCode}`}
+                  onPress={() => router.push(`/jobs/${jobId}/evaluate/${c.id}${playing ? `?as=${playing}` : ''}`)}
+                  accessibilityLabel={`${!me ? 'Read' : scored ? 'Edit scores for' : 'Score'} ${c.anonCode}`}
                   onDelete={editing && canEdit ? (out) => doRemoveCandidate(c.id, c.anonCode, out) : undefined}
                   deleteLabel={`Remove ${c.anonCode}`}
                   right={
                     editing && canEdit ? null : narrow ? (
-                      <Text style={[styles.status, scored && styles.statusDone]}>{scored ? '✓' : 'Score ›'}</Text>
+                      <Text style={[styles.status, scored && styles.statusDone]}>{!me ? 'Read ›' : scored ? '✓' : 'Score ›'}</Text>
                     ) : (
                       <View style={styles.rowRight}>
                         {me ? (
                           <Text style={[styles.status, scored && styles.statusDone]}>{scored ? '✓ Scored' : 'Not scored'}</Text>
                         ) : null}
-                        <View style={[styles.rowBtn, scored && styles.rowBtnQuiet]}>
-                          <Text style={[styles.rowBtnText, scored && { color: colors.text }]}>{scored ? 'Edit' : 'Score'}</Text>
+                        <View style={[styles.rowBtn, (scored || !me) && styles.rowBtnQuiet]}>
+                          <Text style={[styles.rowBtnText, (scored || !me) && { color: colors.text }]}>{!me ? 'Read' : scored ? 'Edit' : 'Score'}</Text>
                         </View>
                       </View>
                     )
@@ -319,10 +339,14 @@ export default function JobDashboard() {
 
       <SectionHeader title="More" />
       <Appear index={4} style={styles.tools}>
-        <Tool title="Compare scores" body="Every interviewer's scores side by side." onPress={() => router.push(`/jobs/${jobId}/compare`)} />
-        <Tool title="Bias report" body="How scores and rankings moved." onPress={() => router.push(`/jobs/${jobId}/report`)} />
+        {admin ? (
+          <>
+            <Tool title="Compare scores" body="Every interviewer's scores side by side." onPress={() => router.push(`/jobs/${jobId}/compare`)} />
+            <Tool title="Bias report" body="How scores and rankings moved." onPress={() => router.push(`/jobs/${jobId}/report`)} />
+          </>
+        ) : null}
         <Tool title="Interviewers" body={`${interviewers.length} on the panel.`} onPress={() => router.push(`/jobs/${jobId}/interviewers`)} />
-        {blind ? (
+        {blind && admin ? (
           <Tool title="Add candidate" body="Answers stay anonymous." onPress={() => router.push(`/jobs/${jobId}/candidates/new`)} />
         ) : null}
       </Appear>

@@ -2,7 +2,8 @@ import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { randomUUID } from 'node:crypto';
 import { sql } from '../server/db.js';
 import { generateAnonCode, pickAvatarColor } from '../server/anon.js';
-import { HttpError, parseBody, q, requireAdmin, requireUuid, route } from '../server/http.js';
+import { requireAdmin, requireJobAccess } from '../server/auth.js';
+import { HttpError, parseBody, q, requireUuid, route } from '../server/http.js';
 import { maskCandidate } from '../server/mappers.js';
 import { redact } from '../server/redact.js';
 import { createCandidateSchema } from '../shared/schemas.js';
@@ -22,6 +23,7 @@ export default route({
         where c.id = ${id}`;
       if (rows.length === 0) throw new HttpError(404, 'Candidate not found');
       const row = rows[0];
+      await requireJobAccess(req, row.job_id);
       const stage = row.job_stage as Stage;
       const answerRows = await sql`
         select a.question_id, qn.prompt, a.answer_text
@@ -42,14 +44,13 @@ export default route({
 
     // ---- list for a job ----
     requireUuid(jobId, 'jobId');
-    const jobRows = await sql`select stage from jobs where id = ${jobId}`;
-    if (jobRows.length === 0) throw new HttpError(404, 'Job not found');
-    const stage = jobRows[0].stage as Stage;
+    const { stage } = await requireJobAccess(req, jobId as string);
     const rows = await sql`select * from candidates where job_id = ${jobId} order by anon_code`;
     return res.status(200).json({ stage, candidates: rows.map((r) => maskCandidate(r, stage)) });
   },
 
   POST: async (req: VercelRequest, res: VercelResponse) => {
+    await requireAdmin(req);
     const body = parseBody(createCandidateSchema, req.body);
 
     const jobRows = await sql`select stage from jobs where id = ${body.jobId}`;
@@ -89,7 +90,7 @@ export default route({
 
   // Admin only, and only while blind: removes the candidate with their answers and scores.
   DELETE: async (req: VercelRequest, res: VercelResponse) => {
-    requireAdmin(req);
+    await requireAdmin(req);
     const id = requireUuid(q(req, 'id'), 'id');
     const rows = await sql`
       select j.stage from candidates c join jobs j on j.id = c.job_id where c.id = ${id}`;

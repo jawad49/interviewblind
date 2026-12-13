@@ -7,7 +7,7 @@ import { Button } from '../../../../components/Button';
 import { Card } from '../../../../components/Card';
 import { ScoreSelector } from '../../../../components/ScoreSelector';
 import { Screen } from '../../../../components/Screen';
-import { EmptyState, ErrorView, Loading } from '../../../../components/States';
+import { ErrorView, Loading } from '../../../../components/States';
 import { TextField } from '../../../../components/TextField';
 import { notify } from '../../../../lib/confirm';
 import { useCandidate, useEvaluations, useJob, useSubmitEvaluation } from '../../../../lib/queries';
@@ -21,12 +21,14 @@ interface Entry {
 }
 
 export default function Evaluate() {
-  const { jobId, candidateId } = useLocalSearchParams<{ jobId: string; candidateId: string }>();
-  const { getInterviewerId } = useSession();
+  const { jobId, candidateId, as } = useLocalSearchParams<{ jobId: string; candidateId: string; as?: string }>();
+  const { seatFor, isAdmin } = useSession();
   const job = useJob(jobId);
   const cand = useCandidate(candidateId);
-  const meId = getInterviewerId(jobId);
-  const me = job.data?.interviewers.find((i) => i.id === meId) ?? null;
+  // Your own seat; on a demo job an admin may play the panel member picked on the job page.
+  const seatId = seatFor(jobId);
+  const playing = !seatId && isAdmin && job.data?.job.isDemo && typeof as === 'string' ? as : null;
+  const me = job.data?.interviewers.find((i) => i.id === (seatId ?? playing)) ?? null;
   const stage = job.data?.job.stage;
   const mine = useEvaluations(stage && me ? jobId : undefined, { interviewerId: me?.id ?? null, phase: stage ?? null });
 
@@ -34,20 +36,12 @@ export default function Evaluate() {
   if (job.isError) return <ErrorView error={job.error} onRetry={() => job.refetch()} />;
   if (cand.isError) return <ErrorView error={cand.error} onRetry={() => cand.refetch()} />;
   if (!job.data || !cand.data || !stage) return <Loading label="Loading…" />;
-  if (!me) {
-    return (
-      <EmptyState
-        title="Choose who you are first"
-        message="Pick your name so your scores are saved under the right interviewer."
-        action={<Button title="Choose in Settings" onPress={() => router.replace(`/settings?jobId=${jobId}`)} />}
-      />
-    );
-  }
-  if (mine.isLoading) return <Loading label="Loading your scores…" />;
-  const existing = (mine.data ?? []).find((e) => e.candidateId === candidateId) ?? null;
+  if (me && mine.isLoading) return <Loading label="Loading your scores…" />;
+  const existing = me ? ((mine.data ?? []).find((e) => e.candidateId === candidateId) ?? null) : null;
   return (
     <EvaluateForm
-      key={`${candidateId}-${stage}-${me.id}`}
+      key={`${candidateId}-${stage}-${me?.id ?? 'reader'}`}
+      playing={!!playing}
       jobId={jobId}
       candidateId={candidateId}
       me={me}
@@ -62,7 +56,10 @@ export default function Evaluate() {
 interface FormProps {
   jobId: string;
   candidateId: string;
-  me: Interviewer;
+  /** Who is scoring; null when an admin who isn't on the panel reads the answers. */
+  me: Interviewer | null;
+  /** An admin playing a demo panel member. */
+  playing: boolean;
   stage: Stage;
   jobData: JobDetail;
   candData: CandidateDetailResponse;
@@ -70,7 +67,7 @@ interface FormProps {
 }
 
 /** Mounted once the saved scores are known, so it can start from them directly. */
-function EvaluateForm({ jobId, candidateId, me, stage, jobData, candData, existing }: FormProps) {
+function EvaluateForm({ jobId, candidateId, me, playing, stage, jobData, candData, existing }: FormProps) {
   const submit = useSubmitEvaluation(jobId);
   const [entries, setEntries] = useState<Record<string, Entry>>(() => {
     const init: Record<string, Entry> = {};
@@ -93,12 +90,13 @@ function EvaluateForm({ jobId, candidateId, me, stage, jobData, candData, existi
     setEntries((m) => ({ ...m, [id]: { ...(m[id] ?? { score: null, justification: '' }), ...p } }));
 
   async function save() {
-    if (!ready) return;
+    if (!ready || !me) return;
     setError(null);
     try {
       await submit.mutateAsync({
         candidateId,
-        interviewerId: me.id,
+        // The server takes who you are from your sign-in; this only counts on demo jobs.
+        ...(playing ? { interviewerId: me.id } : {}),
         phase: stage,
         overallNotes: notes,
         scores: criteria.map((c) => ({
@@ -125,7 +123,7 @@ function EvaluateForm({ jobId, candidateId, me, stage, jobData, candData, existi
             {candidate.anonCode}
           </Text>
           <Text style={styles.muted}>
-            Scoring as {me.name} · {blind ? 'blind' : 'revealed'} phase
+            {me ? `${playing ? 'Demo: scoring as' : 'Scoring as'} ${me.name}` : 'Reading as admin'} · {blind ? 'blind' : 'revealed'} phase
           </Text>
         </View>
         <StagePill stage={stage} />
@@ -151,8 +149,11 @@ function EvaluateForm({ jobId, candidateId, me, stage, jobData, candData, existi
         </Card>
       ))}
 
-      <Text style={styles.h2}>Your scores</Text>
-      {criteria.map((c) => {
+      {!me ? (
+        <Text style={styles.muted}>Only members of this job’s panel score, each from their own account.</Text>
+      ) : null}
+      {me ? <Text style={styles.h2}>Your scores</Text> : null}
+      {me && criteria.map((c) => {
         const e = entries[c.id];
         return (
           <Card key={c.id}>
@@ -173,10 +174,14 @@ function EvaluateForm({ jobId, candidateId, me, stage, jobData, candData, existi
         );
       })}
 
-      <TextField label="Overall notes (optional)" value={notes} onChangeText={setNotes} multiline maxLength={1000} />
-      {!ready ? <Text style={styles.issue}>Give every criterion a score and a justification of at least 10 characters.</Text> : null}
-      {error ? <Text style={styles.error}>{error}</Text> : null}
-      <Button title="Save scores" onPress={save} disabled={!ready} loading={submit.isPending} />
+      {me ? (
+        <>
+          <TextField label="Overall notes (optional)" value={notes} onChangeText={setNotes} multiline maxLength={1000} />
+          {!ready ? <Text style={styles.issue}>Give every criterion a score and a justification of at least 10 characters.</Text> : null}
+          {error ? <Text style={styles.error}>{error}</Text> : null}
+          <Button title="Save scores" onPress={save} disabled={!ready} loading={submit.isPending} />
+        </>
+      ) : null}
     </Screen>
   );
 }

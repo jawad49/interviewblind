@@ -8,10 +8,10 @@ Live app: https://interviewblind.vercel.app
 
 ## How it works
 
-1. A facilitator creates a job (or loads the demo) with weighted criteria, a 1–5 rubric for each, and written questions.
+1. An admin creates a job (or loads the demo) with weighted criteria, a 1–5 rubric for each, and written questions.
 2. Candidates are added with their identity and written answers. The identity is stored but never sent to interviewers while the job is in the **blind** stage.
-3. Each interviewer picks their name on their own device and scores every candidate with a justification.
-4. The facilitator compares blind scores, then **reveals identities**. This is one-way, and the blind scores are locked.
+3. The admin puts interviewers on the job's panel. Each one signs in with their own username and password and scores every candidate with a justification. They can only score as themselves and only see their own scores.
+4. The admin compares blind scores, then **reveals identities**. This is one-way, and the blind scores are locked.
 5. Interviewers score again with the profiles visible.
 6. The bias-awareness report shows ranking before and after, score shifts per candidate, interviewer consistency, disagreements, group shifts by gender and university tier, and flags.
 
@@ -25,6 +25,25 @@ Blindness is enforced on the server, not just hidden in the interface:
 - `server/redact.ts` replaces the candidate's own name and university with `[REDACTED]` inside their answers while blind.
 - The report endpoint has a final check that fails the request if any identity field would leak in the blind stage.
 - Reveal is admin-only and cannot be undone. After it, blind scores and new candidates are rejected with a 409.
+
+### Accounts and roles
+
+Everyone signs in with a username and password (`server/auth.ts`, `api/auth.ts`, `api/users.ts`).
+
+| | Admin | Interviewer |
+|---|---|---|
+| Jobs they can open | All | Only jobs whose panel they're on |
+| Create jobs, add candidates, manage the panel | Yes | No |
+| Score | As themselves, if on the panel (any panel member on a demo job) | As themselves only |
+| See scores | Everyone's | Their own |
+| Compare, reveal, report | Yes | No |
+| Manage accounts | Yes | No |
+
+- Who scored is taken from the sign-in on the server, never from the request, so nobody can score as someone else.
+- Passwords are hashed with scrypt. Sessions are random tokens; only their SHA-256 hash is stored, and they expire after 30 days.
+- New accounts and password resets get a temporary password, which must be changed at first sign-in. Changing a password signs out other devices.
+- Five wrong passwords lock an account for 15 minutes. An admin's password reset clears the lock.
+- `ADMIN_KEY` is used for one thing: creating an admin account on the **Sign in → Set up an admin account** page.
 
 ## Tech stack
 
@@ -49,7 +68,11 @@ npx vercel env pull .env.local
 
 The last command downloads `DATABASE_URL` and `ADMIN_KEY` into `.env.local`. That file is git-ignored. Never commit it.
 
-Create the tables once by running `db/schema.sql` in the Neon SQL editor.
+Create the tables once by running `db/schema.sql` in the Neon SQL editor. A database created before accounts existed needs the accounts migration (it only adds tables and columns):
+
+```bash
+node scripts/migrate.mjs db/migrations/002_accounts.sql
+```
 
 Create `.env.development` with the API address (it must not be called `.env`, because a plain `.env` makes `vercel dev` ignore the pulled variables):
 
@@ -84,10 +107,10 @@ Open http://localhost:8081.
 | Name | Where | Purpose |
 |---|---|---|
 | `DATABASE_URL` | Vercel / `.env.local` | Neon pooled connection string |
-| `ADMIN_KEY` | Vercel / `.env.local` | Needed to start the demo, reveal identities and reset data |
+| `ADMIN_KEY` | Vercel / `.env.local` | Creates admin accounts (Sign in → Set up an admin account) |
 | `EXPO_PUBLIC_API_URL` | `.env.development` | API address for local development only |
 
-The admin key is typed into **Settings** in the app and stored on that device only.
+After deploying, open the app, choose **Sign in → Set up an admin account**, enter the admin key and choose your username and password. Then add everyone else from **Settings → Accounts** or from a job's **Interviewers** page.
 
 ## Deploy
 
@@ -96,15 +119,16 @@ The admin key is typed into **Settings** in the app and stored on that device on
 3. Add `DATABASE_URL` and `ADMIN_KEY` for Production, Preview and Development.
 4. In **Settings → Deployment Protection**, turn off Vercel Authentication for production so classmates can open the link.
 5. Check `/api/health`. It should report `"db":true`.
+6. Create your admin account in the app (see above).
 
 Server files in `api/` and `server/` use `.js` extensions on relative imports. Vercel runs them as native Node ESM, which needs exact file names.
 
 ## Demo script (about 10 minutes)
 
-The facilitator holds the admin key. Three classmates act as interviewers on their own devices.
+The facilitator signs in as admin. Three classmates act as interviewers on their own devices.
 
 1. **The problem (1 min):** open About and explain halo, affinity and name or accent bias.
-2. **Setup (1 min):** Home → **Start live demo**. Each classmate opens the link, goes to Settings, picks the demo job and their name.
+2. **Setup (1 min):** Home → **Start live demo**, then on its Interviewers page press **Give a login** for each panel member and hand each classmate their temporary password. They sign in, choose a password and see the demo job. (Short on time? On a demo job the admin can also score as each panel member.)
 3. **Blind screening (3 min):** everyone sees only the codes and answers and scores each candidate with justifications. Point out the `[REDACTED]` in one answer.
 4. **Compare (1 min):** open Compare → Blind and discuss the highlighted disagreement.
 5. **Reveal (0.5 min):** press **Reveal identities**.

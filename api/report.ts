@@ -1,11 +1,14 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { sql } from '../server/db.js';
+import { requireAdmin } from '../server/auth.js';
 import { HttpError, q, requireUuid, route } from '../server/http.js';
 import { buildReport, type StatsInput } from '../server/stats.js';
 import type { Phase, Stage, UniversityTier } from '../shared/types.js';
 
 export default route({
   GET: async (req: VercelRequest, res: VercelResponse) => {
+    // Admins only: interviewers score on their own, without seeing the panel's numbers.
+    await requireAdmin(req);
     const jobId = requireUuid(q(req, 'jobId'), 'jobId');
 
     const jobRows = await sql`select id, title, stage from jobs where id = ${jobId}`;

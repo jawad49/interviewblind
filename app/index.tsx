@@ -11,7 +11,6 @@ import { Group, Row } from '../components/List';
 import { ProgressBar } from '../components/ProgressBar';
 import { EmptyState, ErrorView, SkeletonList } from '../components/States';
 import { TextLink } from '../components/TextLink';
-import { ApiError } from '../lib/api';
 import { dataProps } from '../lib/glass';
 import { confirmAsync, notify } from '../lib/confirm';
 import { Appear } from '../lib/motion';
@@ -21,7 +20,7 @@ import { colors, layout, radius, spacing, type } from '../lib/theme';
 
 const STEPS = [
   { kind: 'blind', title: 'Interviewers score blind', body: 'They see a code like C‑2741 and the written answers. No names, no universities.' },
-  { kind: 'reveal', title: 'The facilitator reveals the candidates', body: 'Only after the whole panel has scored. From then on the blind scores are locked.' },
+  { kind: 'reveal', title: 'The admin reveals the candidates', body: 'Only after the whole panel has scored. From then on the blind scores are locked.' },
   { kind: 'compare', title: 'The panel scores again', body: 'Same answers, now with names on screen. The report shows how each candidate’s score moved.' },
 ] as const;
 
@@ -146,13 +145,13 @@ function ExampleCard() {
 export default function Home() {
   const { width } = useWindowDimensions();
   const narrow = width < layout.mobile;
-  const jobs = useJobs();
+  const { user, isAdmin, ready } = useSession();
+  const jobs = useJobs(!!user);
   const scroll = useScrollReporter();
   const seed = useSeed();
   const removeJob = useDeleteJob();
-  const { adminKey } = useSession();
   const [editing, setEditing] = useState(false);
-  const canEdit = !!adminKey && (jobs.data?.length ?? 0) > 0;
+  const canEdit = isAdmin && (jobs.data?.length ?? 0) > 0;
 
   async function deleteJob(id: string, title: string, animateOut?: () => Promise<void>): Promise<boolean> {
     // Tapping the red button is the confirmation, as in iOS: no dialog.
@@ -162,11 +161,7 @@ export default function Home() {
       if ((jobs.data?.length ?? 0) <= 1) setEditing(false);
       return true;
     } catch (e) {
-      if (e instanceof ApiError && e.status === 401) {
-        notify('Admin key needed', 'The saved admin key is missing or incorrect. Check it in Settings.');
-      } else {
-        notify('Could not delete', e instanceof Error ? e.message : 'Unknown error');
-      }
+      notify('Could not delete', e instanceof Error ? e.message : 'Unknown error');
       return false;
     }
   }
@@ -184,12 +179,7 @@ export default function Home() {
       const { jobId } = await seed.mutateAsync({ withScores });
       router.push(withScores ? `/jobs/${jobId}/report` : `/jobs/${jobId}`);
     } catch (e) {
-      if (e instanceof ApiError && e.status === 401) {
-        notify('Admin key needed', 'Enter the admin key in Settings first.');
-        router.push('/settings');
-      } else {
-        notify('Could not create the demo', e instanceof Error ? e.message : 'Unknown error');
-      }
+      notify('Could not create the demo', e instanceof Error ? e.message : 'Unknown error');
     }
   }
 
@@ -214,13 +204,22 @@ export default function Home() {
               Your panel scores written answers with names, gender and university hidden, then scores them again after the reveal. The difference is the bias.
             </Text>
           </Appear>
-          <Appear index={1} style={styles.ctas}>
-            <Button title="Start live demo" onPress={() => startDemo(false)} loading={seed.isPending} />
-            <Button title="Create a job" variant="glass" onPress={() => router.push('/jobs/new')} />
-          </Appear>
-          <Appear index={2} style={styles.center}>
-            <TextLink title="See a finished example report" chevron onPress={() => startDemo(true)} />
-          </Appear>
+          {/* Admins run jobs and the demo; interviewers go straight to their jobs below. */}
+          {isAdmin ? (
+            <>
+              <Appear index={1} style={styles.ctas}>
+                <Button title="Start live demo" onPress={() => startDemo(false)} loading={seed.isPending} />
+                <Button title="Create a job" variant="glass" onPress={() => router.push('/jobs/new')} />
+              </Appear>
+              <Appear index={2} style={styles.center}>
+                <TextLink title="See a finished example report" chevron onPress={() => startDemo(true)} />
+              </Appear>
+            </>
+          ) : ready && !user ? (
+            <Appear index={1} style={styles.ctas}>
+              <Button title="Sign in" onPress={() => router.push('/signin')} />
+            </Appear>
+          ) : null}
           <Appear index={3} style={styles.exampleWrap}>
             <ExampleCard />
           </Appear>
@@ -248,13 +247,16 @@ export default function Home() {
         </Section>
         </View>
 
-        {/* Jobs */}
+        {/* Jobs: everything for admins, the jobs you sit on for interviewers. */}
+        {user ? (
         <Section narrow={narrow} bare>
           <Appear style={styles.center}>
             <Text style={[styles.sectionTitle, narrow && styles.sectionTitleNarrow]} accessibilityRole="header">
               Your jobs
             </Text>
-            <Text style={[styles.lead, narrow && styles.leadNarrow]}>Open a job to score candidates, run the reveal or read its report.</Text>
+            <Text style={[styles.lead, narrow && styles.leadNarrow]}>
+              {isAdmin ? 'Open a job to manage its panel, run the reveal or read its report.' : 'The jobs whose panel you’re on. Open one to score its candidates.'}
+            </Text>
           </Appear>
           <View style={styles.jobs}>
             {canEdit ? (
@@ -271,7 +273,10 @@ export default function Home() {
             ) : jobs.isError ? (
               <ErrorView error={jobs.error} onRetry={() => jobs.refetch()} />
             ) : jobs.data && jobs.data.length === 0 ? (
-              <EmptyState title="No jobs yet" message="Start the live demo or create a job to begin." />
+              <EmptyState
+                title={isAdmin ? 'No jobs yet' : 'You’re not on a panel yet'}
+                message={isAdmin ? 'Start the live demo or create a job to begin.' : 'When an admin adds you to a job’s panel, it shows up here.'}
+              />
             ) : (
               <Appear index={1}>
                 <Group style={styles.jobGroup}>
@@ -300,6 +305,7 @@ export default function Home() {
             )}
           </View>
         </Section>
+        ) : null}
 
         <Footer />
       </ScrollView>

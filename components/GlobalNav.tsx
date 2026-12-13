@@ -13,14 +13,14 @@ import { useSession } from '../lib/session';
 import { usePageScrolled } from '../lib/scroll';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { GlassView } from './GlassView';
-import { colors, layout, MIN_TOUCH, spacing, type } from '../lib/theme';
+import { colors, layout, MIN_TOUCH, radius, spacing, type } from '../lib/theme';
 import { originOf, useTheme } from '../lib/themeMode';
 import { Icon, type IconName } from './Icon';
 
 
-export const NAV_LINKS: { href: Href; label: string; match: (p: string) => boolean }[] = [
+export const NAV_LINKS: { href: Href; label: string; match: (p: string) => boolean; adminOnly?: boolean }[] = [
   { href: '/', label: 'Overview', match: (p) => p === '/' },
-  { href: '/jobs/new', label: 'New job', match: (p) => p === '/jobs/new' },
+  { href: '/jobs/new', label: 'New job', match: (p) => p === '/jobs/new', adminOnly: true },
   { href: '/about', label: 'How it works', match: (p) => p === '/about' },
   { href: '/settings', label: 'Settings', match: (p) => p === '/settings' },
 ];
@@ -101,19 +101,39 @@ export function ThemeToggle() {
   );
 }
 
-function AdminBadge({ compact }: { compact: boolean }) {
+/** Who is signed in: a green dot for admins, the first name otherwise; "Sign in" when nobody is. */
+function AccountChip({ compact }: { compact: boolean }) {
+  const { user, isAdmin, ready } = useSession();
+  if (!ready) return null;
+  if (!user) {
+    return (
+      <Pressable onPress={() => router.push('/signin')} accessibilityRole="link" accessibilityLabel="Sign in" style={styles.signIn}>
+        <Text style={styles.signInText}>Sign in</Text>
+      </Pressable>
+    );
+  }
+  const first = user.displayName.split(' ')[0];
   return (
     <Pressable
       onPress={() => router.push('/settings')}
       accessibilityRole="link"
-      accessibilityLabel="Admin mode is on. Open settings"
-      style={styles.admin}
+      accessibilityLabel={`Signed in as ${user.displayName}${isAdmin ? ', admin' : ''}. Open settings`}
+      style={isAdmin ? styles.admin : styles.signIn}
     >
-      <View style={styles.adminDot} />
-      {compact ? null : <Text style={styles.adminText}>Admin</Text>}
+      {isAdmin ? <View style={styles.adminDot} /> : null}
+      {compact && isAdmin ? null : (
+        <Text style={isAdmin ? styles.adminText : styles.signInText} numberOfLines={1}>
+          {isAdmin ? `${first} · Admin` : first}
+        </Text>
+      )}
     </Pressable>
   );
 }
+
+const useNavLinks = () => {
+  const { isAdmin } = useSession();
+  return NAV_LINKS.filter((l) => isAdmin || !l.adminOnly);
+};
 
 /**
  * apple.com-style global navigation: 44px, links centred. It floats over the
@@ -123,7 +143,7 @@ export function GlobalNav() {
   const { width } = useWindowDimensions();
   const mobile = width < layout.mobile;
   const pathname = usePathname();
-  const { adminKey } = useSession();
+  const links = useNavLinks();
   const scrolled = usePageScrolled();
 
   return (
@@ -141,14 +161,14 @@ export function GlobalNav() {
 
         {mobile ? null : (
           <View style={styles.links}>
-            {NAV_LINKS.map((l) => (
+            {links.map((l) => (
               <NavLink key={l.label} label={l.label} active={l.match(pathname)} onPress={() => router.push(l.href)} />
             ))}
           </View>
         )}
 
         <View style={styles.right}>
-          {adminKey ? <AdminBadge compact={mobile} /> : null}
+          <AccountChip compact={mobile} />
           <ThemeToggle />
         </View>
       </View>
@@ -187,6 +207,7 @@ export function TabBar() {
   const { width } = useWindowDimensions();
   const pathname = usePathname();
   const insets = useSafeAreaInsets();
+  const links = useNavLinks();
   if (width >= layout.mobile) return null;
   return (
     <GlassView
@@ -196,7 +217,7 @@ export function TabBar() {
       accessibilityRole="tablist"
     >
       <View style={styles.tabRow}>
-        {NAV_LINKS.map((l) => (
+        {links.map((l) => (
           <Tab key={l.label} label={l.label} active={l.match(pathname)} onPress={() => router.push(l.href)} />
         ))}
       </View>
@@ -245,6 +266,8 @@ const styles = StyleSheet.create({
     marginRight: spacing.xs,
   },
   adminDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: colors.success },
+  signIn: { minHeight: 30, justifyContent: 'center', paddingHorizontal: spacing.sm + 2, borderRadius: radius.pill, maxWidth: 160 },
+  signInText: { ...type.nav, fontWeight: '600', color: colors.accent },
   adminText: { ...type.nav, fontWeight: '600', color: colors.successText },
   iconBtn: { width: MIN_TOUCH, height: MIN_TOUCH, alignItems: 'center', justifyContent: 'center' },
   tabBar: { position: 'absolute', left: 0, right: 0, bottom: 0, zIndex: 20, borderRadius: 0 },

@@ -12,7 +12,7 @@ export class HttpError extends Error {
 export function setCors(res: VercelResponse) {
   res.setHeader('Access-Control-Allow-Origin', '*');
   res.setHeader('Access-Control-Allow-Methods', 'GET,POST,DELETE,OPTIONS');
-  res.setHeader('Access-Control-Allow-Headers', 'Content-Type, x-admin-key');
+  res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
 }
 
 type Handler = (req: VercelRequest, res: VercelResponse) => Promise<unknown>;
@@ -56,8 +56,3 @@ export function requireUuid(v: string | undefined, name: string): string {
   return v;
 }
 
-export function requireAdmin(req: VercelRequest) {
-  const key = process.env.ADMIN_KEY;
-  if (!key) return; // local dev without a key
-  if (req.headers['x-admin-key'] !== key) throw new HttpError(401, 'Admin key required or incorrect');
-}

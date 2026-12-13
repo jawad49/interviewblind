@@ -1,13 +1,14 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { randomUUID } from 'node:crypto';
 import { sql } from '../server/db.js';
-import { parseBody, requireAdmin, route } from '../server/http.js';
+import { requireAdmin } from '../server/auth.js';
+import { parseBody, route } from '../server/http.js';
 import { SEED_JUSTIFICATION, seedData } from '../server/seedData.js';
 import { seedSchema } from '../shared/schemas.js';
 
 export default route({
   POST: async (req: VercelRequest, res: VercelResponse) => {
-    requireAdmin(req);
+    await requireAdmin(req);
     const body = parseBody(seedSchema, req.body);
 
     if (body.action === 'reset') {
@@ -25,7 +26,7 @@ export default route({
     for (const c of seedData.candidates) candidateIds[c.anonCode] = randomUUID();
 
     await sql.transaction([
-      sql`insert into jobs (id, title, description) values (${jobId}, ${seedData.job.title}, ${seedData.job.description})`,
+      sql`insert into jobs (id, title, description, is_demo) values (${jobId}, ${seedData.job.title}, ${seedData.job.description}, true)`,
       ...seedData.criteria.map(
         (c, i) => sql`
           insert into criteria (id, job_id, name, description, weight, rubric, sort_order)

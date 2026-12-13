@@ -14,6 +14,7 @@ export function toJob(r: Row): Job {
     stage: r.stage as Stage,
     revealedAt: r.revealed_at ? iso(r.revealed_at) : null,
     createdAt: iso(r.created_at),
+    isDemo: Boolean(r.is_demo),
   };
 }
 

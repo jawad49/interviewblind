@@ -42,7 +42,7 @@ export default function About() {
         <Text style={styles.p}>
           During screening, interviewers only see an anonymous code such as C-2741 and the candidate’s written
           answers. If an answer mentions the candidate’s own name or university, that text is replaced with
-          [REDACTED]. The server never sends identity details until the facilitator reveals the profiles, so they
+          [REDACTED]. The server never sends identity details until the admin reveals the profiles, so they
           cannot be found by looking at the page’s network traffic either.
         </Text>
         <Text style={styles.p}>
@@ -65,7 +65,7 @@ export default function About() {
       <Card>
         <Text style={styles.h2}>The live demo</Text>
         <Text style={styles.p}>
-          Three fictional candidates are scored blind. The facilitator then reveals their profiles and the panel
+          Three fictional candidates are scored blind. The admin then reveals their profiles and the panel
           scores again. The report compares the two rounds so the group can see whether knowing who the candidates
           were changed the scores, and for whom.
         </Text>

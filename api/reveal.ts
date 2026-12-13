@@ -1,12 +1,13 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { sql } from '../server/db.js';
-import { HttpError, parseBody, requireAdmin, route } from '../server/http.js';
+import { requireAdmin } from '../server/auth.js';
+import { HttpError, parseBody, route } from '../server/http.js';
 import { toJob } from '../server/mappers.js';
 import { revealSchema } from '../shared/schemas.js';
 
 export default route({
   POST: async (req: VercelRequest, res: VercelResponse) => {
-    requireAdmin(req);
+    await requireAdmin(req);
     const { jobId } = parseBody(revealSchema, req.body);
 
     const jobRows = await sql`select stage from jobs where id = ${jobId}`;

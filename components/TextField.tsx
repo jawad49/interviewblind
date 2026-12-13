@@ -17,6 +17,10 @@ interface Props {
   showCounter?: boolean;
   keyboardType?: 'default' | 'number-pad';
   autoCapitalize?: 'none' | 'sentences' | 'words';
+  /** Lets password managers fill sign-in forms. */
+  autoComplete?: 'username' | 'current-password' | 'new-password' | 'off';
+  /** Enter (Return) submits a single-line field. */
+  onSubmitEditing?: () => void;
 }
 
 export function TextField({
@@ -33,6 +37,8 @@ export function TextField({
   showCounter,
   keyboardType,
   autoCapitalize,
+  autoComplete,
+  onSubmitEditing,
 }: Props) {
   const [focused, setFocused] = useState(false);
   const len = value.trim().length;
@@ -52,6 +58,8 @@ export function TextField({
         maxLength={maxLength}
         keyboardType={keyboardType}
         autoCapitalize={autoCapitalize}
+        autoComplete={autoComplete}
+        onSubmitEditing={onSubmitEditing}
         autoCorrect={false}
         accessibilityLabel={label}
         onFocus={() => setFocused(true)}

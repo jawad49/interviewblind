@@ -10,6 +10,8 @@ export interface Job {
   stage: Stage;
   revealedAt: string | null;
   createdAt: string;
+  /** Sample data: the admin may score as any panel member. */
+  isDemo: boolean;
 }
 export interface JobListItem extends Job {
   candidateCount: number;
@@ -31,6 +33,32 @@ export interface Question {
 export interface Interviewer {
   id: string;
   name: string;
+  /** The account that sits in this seat; null for seats made before accounts existed. */
+  userId: string | null;
+  /** Only sent to admins. */
+  username?: string | null;
+}
+
+// ---------- accounts ----------
+export type Role = 'admin' | 'interviewer';
+export interface User {
+  id: string;
+  username: string;
+  displayName: string;
+  role: Role;
+  /** Signed in with a temporary password: must choose their own before anything else. */
+  mustChangePassword: boolean;
+}
+/** The signed-in user and the panel seats they hold. */
+export interface Me {
+  user: User;
+  seats: { jobId: string; interviewerId: string }[];
+}
+export interface Account extends User {
+  createdAt: string;
+  /** Number of job panels this account sits on. */
+  panels: number;
+  locked: boolean;
 }
 
 export interface BlindCandidate {

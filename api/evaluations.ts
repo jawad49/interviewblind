@@ -1,6 +1,7 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { randomUUID } from 'node:crypto';
 import { sql } from '../server/db.js';
+import { requireJobAccess } from '../server/auth.js';
 import { HttpError, parseBody, q, requireUuid, route } from '../server/http.js';
 import { iso } from '../server/mappers.js';
 import { submitEvaluationSchema } from '../shared/schemas.js';
@@ -9,8 +10,15 @@ import type { Evaluation } from '../shared/types.js';
 export default route({
   GET: async (req: VercelRequest, res: VercelResponse) => {
     const jobId = requireUuid(q(req, 'jobId'), 'jobId');
+    const access = await requireJobAccess(req, jobId);
     const interviewerIdRaw = q(req, 'interviewerId');
-    const interviewerId = interviewerIdRaw ? requireUuid(interviewerIdRaw, 'interviewerId') : null;
+    let interviewerId = interviewerIdRaw ? requireUuid(interviewerIdRaw, 'interviewerId') : null;
+    // Interviewers only ever see their own scores, so each judgement stays independent.
+    // (Demo jobs are sample data: there the admin sees everything, as on any job.)
+    if (!access.admin) {
+      if (!access.seatId) return res.status(200).json({ evaluations: [] });
+      interviewerId = access.seatId;
+    }
     const phase = q(req, 'phase') ?? null;
     if (phase !== null && phase !== 'blind' && phase !== 'revealed') {
       throw new HttpError(400, 'phase must be blind or revealed');
@@ -60,6 +68,18 @@ export default route({
       where c.id = ${body.candidateId}`;
     if (candRows.length === 0) throw new HttpError(404, 'Candidate not found');
     const { job_id: jobId, stage } = candRows[0];
+    const access = await requireJobAccess(req, jobId);
+
+    // Who is scoring comes from the sign-in, never from the request. The one exception is a
+    // demo job, where an admin plays each panel member in turn.
+    let interviewerId: string;
+    if (access.admin && access.isDemo && body.interviewerId) {
+      interviewerId = body.interviewerId;
+    } else if (access.seatId) {
+      interviewerId = access.seatId;
+    } else {
+      throw new HttpError(403, 'Only members of this job’s panel can score, each as themselves');
+    }
 
     if (body.phase !== stage) {
       throw new HttpError(
@@ -68,7 +88,7 @@ export default route({
       );
     }
 
-    const intRows = await sql`select job_id from interviewers where id = ${body.interviewerId}`;
+    const intRows = await sql`select job_id from interviewers where id = ${interviewerId}`;
     if (intRows.length === 0) throw new HttpError(404, 'Interviewer not found');
     if (intRows[0].job_id !== jobId) throw new HttpError(400, 'Interviewer does not belong to this job');
 
@@ -82,13 +102,13 @@ export default route({
 
     const existing = await sql`
       select id from evaluations
-      where candidate_id = ${body.candidateId} and interviewer_id = ${body.interviewerId} and phase = ${body.phase}`;
+      where candidate_id = ${body.candidateId} and interviewer_id = ${interviewerId} and phase = ${body.phase}`;
     const evalId: string = existing.length > 0 ? existing[0].id : randomUUID();
 
     await sql.transaction([
       sql`
         insert into evaluations (id, candidate_id, interviewer_id, phase, overall_notes)
-        values (${evalId}, ${body.candidateId}, ${body.interviewerId}, ${body.phase}, ${body.overallNotes})
+        values (${evalId}, ${body.candidateId}, ${interviewerId}, ${body.phase}, ${body.overallNotes})
         on conflict (candidate_id, interviewer_id, phase)
         do update set overall_notes = excluded.overall_notes, updated_at = now()`,
       sql`delete from evaluation_scores where evaluation_id = ${evalId}`,

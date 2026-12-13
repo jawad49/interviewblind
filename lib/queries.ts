@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import type { CreateCandidateInput, CreateInterviewerInput, CreateJobInput, SubmitEvaluationInput } from '../shared/schemas';
+import type { CreateAccountInput, CreateCandidateInput, CreateInterviewerInput, CreateJobInput, LinkInterviewerInput, SubmitEvaluationInput } from '../shared/schemas';
 import type {
+  Account,
   CandidateDetailResponse,
   CandidateListResponse,
   Evaluation,
@@ -10,9 +11,9 @@ import type {
   JobListItem,
   Phase,
   Report,
+  User,
 } from '../shared/types';
 import { api } from './api';
-import { useSession } from './session';
 
 export interface EvaluationFilters {
   interviewerId?: string | null;
@@ -20,8 +21,8 @@ export interface EvaluationFilters {
 }
 
 // ---------- queries ----------
-export const useJobs = () =>
-  useQuery({ queryKey: ['jobs'], queryFn: () => api<{ jobs: JobListItem[] }>('/jobs').then((r) => r.jobs) });
+export const useJobs = (enabled = true) =>
+  useQuery({ queryKey: ['jobs'], queryFn: () => api<{ jobs: JobListItem[] }>('/jobs').then((r) => r.jobs), enabled });
 
 export const useJob = (jobId: string | undefined) =>
   useQuery({
@@ -69,6 +70,10 @@ export const useReport = (jobId: string | undefined) =>
     enabled: !!jobId,
   });
 
+/** Admin only: every account. */
+export const useAccounts = (enabled = true) =>
+  useQuery({ queryKey: ['accounts'], queryFn: () => api<{ accounts: Account[] }>('/users').then((r) => r.accounts), enabled });
+
 // ---------- mutations ----------
 export function useCreateJob() {
   const qc = useQueryClient();
@@ -91,16 +96,57 @@ export function useCreateCandidate(jobId: string) {
   });
 }
 
+/** Puts an account on a job's panel. */
 export function useCreateInterviewer(jobId: string) {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (input: CreateInterviewerInput) =>
       api<{ interviewer: Interviewer }>('/interviewers', { method: 'POST', body: input }),
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ['interviewers', jobId] });
-      qc.invalidateQueries({ queryKey: ['job', jobId] });
+    onSuccess: async () => {
+      // Awaited, so the list already shows the new person when the form clears.
+      await Promise.all(['interviewers', 'job', 'accounts'].map((k) => qc.invalidateQueries({ queryKey: k === 'accounts' ? [k] : [k, jobId] })));
       qc.invalidateQueries({ queryKey: ['jobs'] });
     },
+  });
+}
+
+/** Gives a seat from before accounts its account. */
+export function useLinkInterviewer(jobId: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (input: LinkInterviewerInput) =>
+      api<{ interviewer: Interviewer }>('/interviewers?action=link', { method: 'POST', body: input }),
+    onSuccess: async () => {
+      await Promise.all([qc.invalidateQueries({ queryKey: ['interviewers', jobId] }), qc.invalidateQueries({ queryKey: ['job', jobId] })]);
+      qc.invalidateQueries({ queryKey: ['accounts'] });
+    },
+  });
+}
+
+/** Admin: a new account. The answer carries its temporary password, shown once. */
+export function useCreateAccount() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (input: CreateAccountInput) =>
+      api<{ account: User; temporaryPassword: string }>('/users', { method: 'POST', body: input }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['accounts'] }),
+  });
+}
+
+export function useResetPassword() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (userId: string) =>
+      api<{ account: User; temporaryPassword: string }>('/users?action=reset', { method: 'POST', body: { userId } }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['accounts'] }),
+  });
+}
+
+export function useDeleteAccount() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) => api<{ ok: true }>(`/users?id=${encodeURIComponent(id)}`, { method: 'DELETE' }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['accounts'] }),
   });
 }
 
@@ -113,18 +159,16 @@ function invalidateJob(qc: ReturnType<typeof useQueryClient>, jobId: string) {
 
 export function useDeleteCandidate(jobId: string) {
   const qc = useQueryClient();
-  const { adminKey } = useSession();
   return useMutation({
-    mutationFn: (id: string) => api<{ ok: true }>(`/candidates?id=${encodeURIComponent(id)}`, { method: 'DELETE', adminKey }),
+    mutationFn: (id: string) => api<{ ok: true }>(`/candidates?id=${encodeURIComponent(id)}`, { method: 'DELETE' }),
     onSuccess: () => invalidateJob(qc, jobId),
   });
 }
 
 export function useDeleteJob() {
   const qc = useQueryClient();
-  const { adminKey } = useSession();
   return useMutation({
-    mutationFn: (id: string) => api<{ ok: true }>(`/jobs?id=${encodeURIComponent(id)}`, { method: 'DELETE', adminKey }),
+    mutationFn: (id: string) => api<{ ok: true }>(`/jobs?id=${encodeURIComponent(id)}`, { method: 'DELETE' }),
     onSuccess: (_data, id) => {
       qc.invalidateQueries({ queryKey: ['jobs'] });
       for (const key of ['job', 'candidates', 'interviewers', 'evaluations', 'report']) qc.removeQueries({ queryKey: [key, id] });
@@ -134,9 +178,8 @@ export function useDeleteJob() {
 
 export function useDeleteInterviewer(jobId: string) {
   const qc = useQueryClient();
-  const { adminKey } = useSession();
   return useMutation({
-    mutationFn: (id: string) => api<{ ok: true }>(`/interviewers?id=${encodeURIComponent(id)}`, { method: 'DELETE', adminKey }),
+    mutationFn: (id: string) => api<{ ok: true }>(`/interviewers?id=${encodeURIComponent(id)}`, { method: 'DELETE' }),
     onSuccess: () => invalidateJob(qc, jobId),
   });
 }
@@ -154,9 +197,8 @@ export function useSubmitEvaluation(jobId: string) {
 
 export function useReveal(jobId: string) {
   const qc = useQueryClient();
-  const { adminKey } = useSession();
   return useMutation({
-    mutationFn: () => api<{ job: Job }>('/reveal', { method: 'POST', body: { jobId }, adminKey }),
+    mutationFn: () => api<{ job: Job }>('/reveal', { method: 'POST', body: { jobId } }),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['job', jobId] });
       qc.invalidateQueries({ queryKey: ['candidates', jobId] });
@@ -170,19 +212,17 @@ export function useReveal(jobId: string) {
 
 export function useSeed() {
   const qc = useQueryClient();
-  const { adminKey } = useSession();
   return useMutation({
     mutationFn: (opts: { withScores: boolean }) =>
-      api<{ jobId: string }>('/seed', { method: 'POST', body: { action: 'seed', withScores: opts.withScores }, adminKey }),
+      api<{ jobId: string }>('/seed', { method: 'POST', body: { action: 'seed', withScores: opts.withScores } }),
     onSuccess: () => qc.invalidateQueries({ queryKey: ['jobs'] }),
   });
 }
 
 export function useReset() {
   const qc = useQueryClient();
-  const { adminKey } = useSession();
   return useMutation({
-    mutationFn: () => api<{ ok: true }>('/seed', { method: 'POST', body: { action: 'reset' }, adminKey }),
+    mutationFn: () => api<{ ok: true }>('/seed', { method: 'POST', body: { action: 'reset' } }),
     onSuccess: () => qc.clear(),
   });
 }
