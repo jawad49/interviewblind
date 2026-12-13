@@ -41,7 +41,7 @@ export const LOBES: { color: string; dx: number; dy: number; r: number; follow: 
   { color: 'lightTeal', dx: -330, dy: 245, r: 580, follow: 0.045 },
 ];
 const lobe = ({ color: c, r }: (typeof LOBES)[number], i: number) =>
-  `radial-gradient(circle ${r}px at var(--l${i}x, -4000px) var(--l${i}y, -4000px), var(--c-${c}) 0%, ` +
+  `radial-gradient(circle calc(${r}px * var(--ls, 1)) at var(--l${i}x, -4000px) var(--l${i}y, -4000px), var(--c-${c}) 0%, ` +
   `color-mix(in srgb, var(--c-${c}) 75%, transparent) 35%, ` +
   `color-mix(in srgb, var(--c-${c}) 35%, transparent) 70%, transparent 100%)`;
 const CURSOR_LIGHT_CSS = `:root [data-cursorglow] {
