@@ -14,7 +14,8 @@ let repaint: (() => void) | null = null;
  * (it never rotates), the hue drifts with where the cursor is on the page, and the light
  * brightens while it moves. With reduced motion the lobes sit still around the cursor.
  *
- * On touch screens a finger is the light source: it fades in where the finger lands, follows
+ * With a mouse the light fades out when the pointer leaves the window and back in when it
+ * returns. On touch screens a finger is the light source: it fades in where the finger lands, follows
  * it (scrolling included) and fades out over about a second after the finger lifts. On narrow
  * screens the light is scaled down so it stays a light rather than a wash over the whole page.
  *
@@ -120,17 +121,19 @@ export function useCursorTracking() {
       }
     };
 
-    // Mouse, trackpad, pen: on while the pointer is in the window, off as it leaves.
+    // Mouse, trackpad, pen: fades in as the pointer comes into the window, out as it leaves.
     const move = (e: PointerEvent) => {
       if (e.pointerType !== 'mouse' && e.pointerType !== 'pen') return;
       aim(e.clientX, e.clientY);
-      level = levelTarget = 1;
+      levelTarget = 1;
+      levelTau = reduce ? 0 : 120; // back in softly as the pointer returns
       kick();
     };
     const leave = (e: PointerEvent) => {
       if (e.pointerType !== 'mouse' && e.pointerType !== 'pen') return;
-      level = levelTarget = 0;
-      park();
+      // Out of the window: fade away where it was (parked once it's out, see tick).
+      levelTarget = 0;
+      levelTau = reduce ? 0 : 300;
       kick();
     };
 
