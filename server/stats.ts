@@ -123,27 +123,44 @@ export function buildReport(input: StatsInput, job: { id: string; title: string;
     .map((e) => ({ ...e, ws: weightedScore(e.scores, weights) }))
     .filter((e): e is typeof e & { ws: number } => e.ws !== null);
 
+  // Before/after must compare the same people. A revealed score counts only if the same
+  // interviewer also scored that candidate blind; anything else (an interviewer who joined
+  // after the reveal) would look like a change of mind that never happened.
+  const pairKey = (e: { interviewerId: string; candidateId: string }) => `${e.interviewerId}|${e.candidateId}`;
+  const blindPairs = new Set(evals.filter((e) => e.phase === 'blind').map(pairKey));
+  const counts = (e: { interviewerId: string; candidateId: string; phase: Phase }) =>
+    e.phase === 'blind' || blindPairs.has(pairKey(e));
+  const revealedPairs = new Set(evals.filter((e) => e.phase === 'revealed' && counts(e)).map(pairKey));
+  /** Every blind score has its after-reveal counterpart: only then are rankings comparable. */
+  const revealComplete = revealed && blindPairs.size > 0 && [...blindPairs].every((k) => revealedPairs.has(k));
+
   const evalsFor = (candidateId: string, phase: Phase) =>
-    evals.filter((e) => e.candidateId === candidateId && e.phase === phase);
+    evals.filter((e) => e.candidateId === candidateId && e.phase === phase && counts(e));
 
   // per-candidate phase averages and ranks
   const sortedCandidates = [...candidates].sort((a, b) => a.anonCode.localeCompare(b.anonCode));
   const avgs = sortedCandidates.map((c) => {
     const b = evalsFor(c.id, 'blind');
     const r = evalsFor(c.id, 'revealed');
-    return { c, bAvg: mean(b.map((e) => e.ws)), bN: b.length, rAvg: mean(r.map((e) => e.ws)), rN: r.length };
+    // The change uses only interviewers who scored this candidate in both phases, so a
+    // half-finished revealed round doesn't compare different people.
+    const paired = r.flatMap((re) => {
+      const be = b.find((x) => x.interviewerId === re.interviewerId);
+      return be ? [re.ws - be.ws] : [];
+    });
+    return { c, bAvg: mean(b.map((e) => e.ws)), bN: b.length, rAvg: mean(r.map((e) => e.ws)), rN: r.length, pairedDelta: mean(paired) };
   });
   const blindRanks = rankCandidates(avgs.map((a) => ({ id: a.c.id, avg: a.bAvg })));
   const revealedRanks = rankCandidates(avgs.map((a) => ({ id: a.c.id, avg: a.rAvg })));
 
-  const reportCandidates: ReportCandidate[] = avgs.map(({ c, bAvg, bN, rAvg, rN }) => {
+  const reportCandidates: ReportCandidate[] = avgs.map(({ c, bAvg, bN, rAvg, rN, pairedDelta }) => {
     const bRank = blindRanks.get(c.id) ?? null;
     const rRank = revealedRanks.get(c.id) ?? null;
     const criterionAverages = criteria.map((cr) => {
       const pick = (phase: Phase) =>
         mean(
           evaluations
-            .filter((e) => e.candidateId === c.id && e.phase === phase)
+            .filter((e) => e.candidateId === c.id && e.phase === phase && counts(e))
             .flatMap((e) => e.scores.filter((s) => s.criterionId === cr.id).map((s) => s.score)),
         );
       return { criterionId: cr.id, blind: pick('blind'), revealed: pick('revealed') };
@@ -156,7 +173,7 @@ export function buildReport(input: StatsInput, job: { id: string; title: string;
         : null,
       blind: { avg: bAvg, n: bN, rank: bRank },
       revealed: { avg: rAvg, n: rN, rank: rRank },
-      delta: bAvg !== null && rAvg !== null ? rAvg - bAvg : null,
+      delta: pairedDelta,
       rankChange: bRank !== null && rRank !== null ? bRank - rRank : null,
       criterionAverages,
     };
@@ -176,7 +193,7 @@ export function buildReport(input: StatsInput, job: { id: string; title: string;
 
   const reportInterviewers: ReportInterviewer[] = interviewers.map((i) => {
     const b = evals.filter((e) => e.interviewerId === i.id && e.phase === 'blind');
-    const r = evals.filter((e) => e.interviewerId === i.id && e.phase === 'revealed');
+    const r = evals.filter((e) => e.interviewerId === i.id && e.phase === 'revealed' && counts(e));
     const blindMean = mean(b.map((e) => e.ws));
     return {
       id: i.id,
@@ -246,9 +263,9 @@ export function buildReport(input: StatsInput, job: { id: string; title: string;
       .map((c) => c.anonCode);
   const blindRanking = order('blind');
   const revealedRanking = order('revealed');
-  const rankingChanged =
-    revealed && blindRanking.length > 0 && revealedRanking.length > 0 &&
-    blindRanking.join(',') !== revealedRanking.join(',');
+  // Only once everyone has rescored: a partial revealed ranking lists fewer candidates and
+  // would always look "changed".
+  const rankingChanged = revealComplete && blindRanking.join(',') !== revealedRanking.join(',');
 
   // flags
   const flags: ReportFlag[] = [];
@@ -300,11 +317,11 @@ export function buildReport(input: StatsInput, job: { id: string; title: string;
       flag(
         geq(gap, 1.0) ? 'high' : 'warning',
         'group_shift',
-        `After reveal, ${hi.group} ${noun} changed ${fmtSigned(hi.avgDelta)} on average while ${lo.group} changed ${fmtSigned(lo.avgDelta)}.`,
+        `After reveal, ${hi.group} ${noun} changed ${fmtSigned(hi.avgDelta)} on average while ${lo.group} ${noun} changed ${fmtSigned(lo.avgDelta)}.`,
       );
     }
   }
-  if (revealed && avgAbsDelta !== null && avgAbsDelta < 0.1) {
+  if (revealComplete && avgAbsDelta !== null && avgAbsDelta < 0.1) {
     flag('info', 'no_shift', 'Scores barely changed after reveal. The evaluation looks consistent.');
   }
   const sevOrder: Record<Severity, number> = { high: 0, warning: 1, info: 2 };

@@ -113,11 +113,16 @@ export default function Interviewers() {
         </View>
       )}
 
-      <Card>
-        <Text style={styles.h2}>Add an interviewer</Text>
-        <TextField label="Name" value={name} onChangeText={setName} placeholder="e.g. Pat Lee" maxLength={60} error={error} autoCapitalize="words" />
-        <Button title="Add interviewer" onPress={addInterviewer} disabled={name.trim().length < 2} loading={add.isPending} />
-      </Card>
+      {job.data && !blind ? (
+        // Someone who joins now has no blind scores, so their scores couldn't show a change.
+        <Text style={styles.note}>The panel is fixed now that identities are revealed: new interviewers would have no blind scores to compare with.</Text>
+      ) : (
+        <Card>
+          <Text style={styles.h2}>Add an interviewer</Text>
+          <TextField label="Name" value={name} onChangeText={setName} placeholder="e.g. Pat Lee" maxLength={60} error={error} autoCapitalize="words" />
+          <Button title="Add interviewer" onPress={addInterviewer} disabled={name.trim().length < 2} loading={add.isPending} />
+        </Card>
+      )}
     </Screen>
   );
 }
@@ -126,4 +131,5 @@ const styles = StyleSheet.create({
   editRow: { alignItems: 'flex-end', marginBottom: spacing.sm },
   name: { ...type.headline, color: colors.text },
   h2: { ...type.title3, color: colors.text },
+  note: { ...type.subhead, color: colors.textMuted, marginTop: spacing.md },
 });

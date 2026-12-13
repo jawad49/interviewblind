@@ -229,3 +229,46 @@ describe('edge cases', () => {
     expect(r.summary.rankingChanged).toBe(false);
   });
 });
+
+describe('before and after compare the same interviewers', () => {
+  it('ignores revealed-only scores from someone with no blind score', () => {
+    const input = makeInput('revealed');
+    input.interviewers.push({ id: 'i-late', name: 'Late Joiner' });
+    input.evaluations.push({
+      candidateId: 'c-amara',
+      interviewerId: 'i-late',
+      phase: 'revealed',
+      scores: critIds.map((criterionId) => ({ criterionId, score: 1 })),
+    });
+    const r = buildReport(input, job('revealed'));
+    const c = r.candidates.find((x) => x.anonCode === 'C-2741')!;
+    expect(c.revealed.avg).toBeCloseTo(cand('C-2741').revealed.avg!, 9);
+    expect(c.revealed.n).toBe(3);
+    expect(c.delta).toBeCloseTo(cand('C-2741').delta!, 9);
+    expect(r.groupShifts).toEqual(full.groupShifts);
+    expect(r.summary.rankingChanged).toBe(full.summary.rankingChanged);
+  });
+
+  it('a half-finished revealed round compares like with like and raises no ranking flag', () => {
+    const input = makeInput('revealed');
+    // Only Sam has rescored, and only Amara, with the same scores as blind.
+    input.evaluations = input.evaluations.filter(
+      (e) => e.phase === 'blind' || (e.interviewerId === 'i-sam' && e.candidateId === 'c-amara'),
+    );
+    const re = input.evaluations.find((e) => e.phase === 'revealed')!;
+    const be = input.evaluations.find((e) => e.phase === 'blind' && e.interviewerId === 'i-sam' && e.candidateId === 'c-amara')!;
+    re.scores = be.scores.map((s) => ({ ...s }));
+    const r = buildReport(input, job('revealed'));
+    const c = r.candidates.find((x) => x.anonCode === 'C-2741')!;
+    expect(c.delta).toBeCloseTo(0, 9); // Sam didn't change: no shift, whatever the others gave blind
+    expect(r.summary.rankingChanged).toBe(false);
+    expect(r.flags.some((f) => f.type === 'ranking_changed' || f.type === 'no_shift')).toBe(false);
+    expect(r.flags.some((f) => f.type === 'group_shift')).toBe(false);
+  });
+
+  it('a finished revealed round gives the same numbers as before', () => {
+    for (const c of full.candidates) {
+      expect(c.delta).toBeCloseTo((c.revealed.avg as number) - (c.blind.avg as number), 9);
+    }
+  });
+});

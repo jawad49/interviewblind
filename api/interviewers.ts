@@ -16,7 +16,19 @@ export default route({
     const body = parseBody(createInterviewerSchema, req.body);
     try {
       const id = randomUUID();
-      await sql`insert into interviewers (id, job_id, name) values (${id}, ${body.jobId}, ${body.name})`;
+      // Only while blind: someone who joins after the reveal has no blind scores to compare
+      // with, so their scores would read as bias. The stage check is part of the insert, so it
+      // can't slip in just after a reveal.
+      const rows = await sql`
+        insert into interviewers (id, job_id, name)
+        select ${id}, ${body.jobId}, ${body.name}
+        where exists (select 1 from jobs where id = ${body.jobId} and stage = 'blind')
+        returning id`;
+      if (rows.length === 0) {
+        const job = await sql`select 1 from jobs where id = ${body.jobId}`;
+        if (job.length === 0) throw new HttpError(404, 'Job not found');
+        throw new HttpError(409, 'Interviewers can only be added during blind screening');
+      }
       return res.status(201).json({ interviewer: { id, name: body.name } });
     } catch (e) {
       if (isPgError(e, '23505')) throw new HttpError(409, 'An interviewer with that name already exists');
